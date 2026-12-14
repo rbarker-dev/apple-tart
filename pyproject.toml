@@ -19,8 +19,22 @@ build-backend = "uv_build"
 [tool.uv.build-backend]
 module-root = ""
 
+[tool.importlinter]
+root_package = "apple_tart"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core stays pure"
+type = "foridden"
+source_modules = ["apple_tart.core"]
+forbidden_modules = [
+    "fastapi", "starlette", "httpx", "sqlite3", "subprocess",
+    "apple_tart.api", "apple_tart.store", "apple_tart.backends", "apple_tart.github"
+]
+
 [dependency-groups]
 dev = [
+    "import-linter>=2.17",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
