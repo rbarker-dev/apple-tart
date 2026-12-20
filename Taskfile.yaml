@@ -23,6 +23,26 @@ tasks:
     deps:
       - setup
     cmds:
-      - echo "Running linting checks"
       - uv run --locked ruff check --output-format=github .
       - uv run --locked ruff format --check .
+
+  typecheck:
+    desc: "Run type checking"
+    deps:
+      - setup
+    cmds:
+      - uv run --locked mypy .
+
+  imports:
+    desc: "Check import order"
+    deps:
+      - setup
+    cmds:
+      - uv run --locked import-linter lint
+
+  test:
+    desc: "Run tests"
+    deps:
+      - setup
+    cmds:
+      - uv run --locked pytest .

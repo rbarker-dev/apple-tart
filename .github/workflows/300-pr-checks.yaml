@@ -25,13 +25,5 @@ jobs:
                 uv-activate-env: "true"
                 setup-task: "true"
 
-            - name: Install Dependencies
-              run: |
-                task setup
-
             - name: Run Checks
-              run: |
-                task lint
-                task typecheck
-                task imports
-                task test
+              run: task

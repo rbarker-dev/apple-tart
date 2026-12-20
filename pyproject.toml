@@ -25,7 +25,7 @@ include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "Core stays pure"
-type = "foridden"
+type = "forbidden"
 source_modules = ["apple_tart.core"]
 forbidden_modules = [
     "fastapi", "starlette", "httpx", "sqlite3", "subprocess",
