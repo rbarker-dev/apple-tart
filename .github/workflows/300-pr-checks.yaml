@@ -2,6 +2,10 @@
 name: "300 [DISP] PR Checks"
 on:
     workflow_dispatch:
+    push:
+        branches:
+            - main
+            - release/**
     pull_request:
         branches:
             - main
@@ -12,7 +16,8 @@ permissions:
 
 jobs:
     pr-checks:
-        runs-on: [self-hosted, apple-tart]
+        runs-on: ubuntu-latest
+        name: Run PR Checks for apple-tart
         steps:
             - name: Initialize GitHub Job
               uses: PandasWhoCode/initialize-github-job@b445cee052fb84ff29e508f84b9857095f6bc247 # v2.1.0
@@ -25,5 +30,17 @@ jobs:
                 uv-activate-env: "true"
                 setup-task: "true"
 
+            # PRs: scan only the commits in the PR
+            - name: Secret scan
+              run: |
+                if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+                    gitleaks git --redact --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.sha }}" .
+                else
+                    gitleaks git --redact .
+                fi
+
+            # Run the lint, type-check, import order, and pytests
+            # for apple-tart on PRs
             - name: Run Checks
-              run: task
+              id: run-checks
+              run: task default
