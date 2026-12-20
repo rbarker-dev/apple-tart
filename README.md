@@ -64,3 +64,7 @@ Initially the work is practice drills plus the agent API against the fake backen
 Detailed `apple-tart` [Issues](https://github.com/rbarker-dev/apple-tart/issues)
 are assigned to [milestones](https://github.com/rbarker-dev/apple-tart/milestones)
 according to their implementation timeline.
+
+## Making Changes
+
+Changes to apple-tart can be proposed via PRs in [**ATD** Apple-Tart Decision)](docs/decisions/atds).
