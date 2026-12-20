@@ -1,0 +1,28 @@
+version: 3
+output: prefixed
+
+tasks:
+  default:
+    desc: "Run all checks"
+    deps:
+      - setup
+    cmds:
+      - task: lint
+      - task: typecheck
+      - task: imports
+      - task: test
+
+  setup:
+    desc: "Setup the development environment"
+    cmds:
+      - echo "Setting up development environment"
+      - uv sync --locked
+
+  lint:
+    desc: "Run linting checks"
+    deps:
+      - setup
+    cmds:
+      - echo "Running linting checks"
+      - uv run --locked ruff check --output-format=github .
+      - uv run --locked ruff format --check .

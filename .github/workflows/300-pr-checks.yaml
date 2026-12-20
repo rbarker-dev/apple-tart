@@ -15,19 +15,23 @@ jobs:
         runs-on: [self-hosted, apple-tart]
         steps:
             - name: Initialize GitHub Job
-              uses: PandasWhoCode/initialize-github-job@b6de8114bbf2e8b2e6d8b01841152793a9a60b0f # v2.0.1
+              uses: PandasWhoCode/initialize-github-job@b445cee052fb84ff29e508f84b9857095f6bc247 # v2.1.0
               with:
                 checkout: "true"
                 checkout-token: "${{ secrets.GITHUB_TOKEN }}"
-                setup-python: "true"
-                python-version: "3.15"
-                python-cache: "pip"
+                setup-uv: "true"
+                uv-token: "${{ secrets.GITHUB_TOKEN }}"
+                uv-python-version: "3.15"
+                uv-activate-env: "true"
+                setup-task: "true"
 
             - name: Install Dependencies
               run: |
-                python -m pip install --upgrade pip
-                pip install -r requirements.txt
+                task setup
 
-            - name: Run Tests
+            - name: Run Checks
               run: |
-                pytest tests --maxfail 0 --color=yes
+                task lint
+                task typecheck
+                task imports
+                task test
