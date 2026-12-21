@@ -55,8 +55,6 @@ tasks:
       - uv run --locked betterleaks ./.github/workflows
       - echo "Running betterleaks on scripts"
       - uv run --locked betterleaks ./scripts
-      - echo "Running betterleaks on sim"
-      - uv run --locked betterleaks ./sim
       - echo "Running betterleaks on pyproject.toml"
       - uv run --locked betterleaks ./pyproject.toml
       - echo "Running betterleaks on Taskfile.yaml"

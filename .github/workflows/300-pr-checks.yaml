@@ -36,3 +36,8 @@ jobs:
             - name: Run Checks
               id: run-checks
               run: task default
+
+            # Perform secret scanning on PRs
+            - name: Secret Scanning
+              id: secret-scanning
+              run: task scan
