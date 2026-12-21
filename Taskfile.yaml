@@ -66,3 +66,23 @@ tasks:
       - setup
     cmds:
       - uv run --locked pytest .
+
+  clean:
+    desc: "Clean up the development environment"
+    deps:
+      - setup
+    cmds:
+      - echo "Cleaning up development environment"
+      - rm -rf .pytest_cache
+      - rm -rf __pycache__
+      - rm -rf .mypy_cache
+      - rm -rf .ruff_cache
+      - rm -rf .import-linter-cache
+      - rm -rf .betterleaks-cache
+      - rm -rf tests/__pycache__
+      - rm -rf apple_tart/__pycache__
+      - rm -rf scripts/__pycache__
+      - rm -rf tests/unit/__pycache__
+      - rm -rf tests/property/__pycache__
+      - rm -rf tests/integration/__pycache__
+      - rm -rf tests/e2e/__pycache__
