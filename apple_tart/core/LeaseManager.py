@@ -2,7 +2,10 @@
 # of leases for apple-tart resources.
 from datetime import timedelta
 
-from apple_tart.core import Clock, Host, Lease, LeaseRequest
+from apple_tart.core.Clock import Clock
+from apple_tart.core.Host import Host
+from apple_tart.core.Lease import Lease
+from apple_tart.core.LeaseRequest import LeaseRequest
 
 
 class LeaseManager:
@@ -14,13 +17,28 @@ class LeaseManager:
         self.ttl = ttl
 
     def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
-        return Lease(request.host, self.clock, self.ttl)
+        return Lease(
+            slot_id=request.host.slot_id,
+            host=request.host,
+            clock=self.clock,
+            ttl=self.ttl,
+        )
 
     def renew(self, lease_id: str, token: int) -> Lease:
-        return Lease(self.leases[lease_id].host, self.clock, self.ttl)
+        return Lease(
+            slot_id=self.leases[lease_id].host.slot_id,
+            host=self.leases[lease_id].host,
+            clock=self.clock,
+            ttl=self.ttl,
+        )
 
     def release(self, lease_id: str) -> Lease:
-        return Lease(self.leases[lease_id].host, self.clock, self.ttl)
+        return Lease(
+            slot_id=self.leases[lease_id].host.slot_id,
+            host=self.leases[lease_id].host,
+            clock=self.clock,
+            ttl=self.ttl,
+        )
 
     def expire_due(self) -> list[Lease]:  # type: ignore
         return []
@@ -34,15 +52,15 @@ class LeaseManager:
         return self._leases
 
     @leases.setter
-    def leases(self, value: dict):
+    def leases(self, value: dict) -> None:
         self._leases = value
 
     @property
-    def hosts(self) -> list[Host]:  # type: ignore
+    def hosts(self) -> list[Host]:
         return self._hosts
 
     @hosts.setter
-    def hosts(self, value: list[Host]):  # type: ignore
+    def hosts(self, value: list[Host]) -> None:
         self._hosts = value
 
     @property
@@ -50,7 +68,7 @@ class LeaseManager:
         return self._clock
 
     @clock.setter
-    def clock(self, value: Clock):
+    def clock(self, value: Clock) -> None:
         self._clock = value
 
     @property
@@ -58,5 +76,5 @@ class LeaseManager:
         return self._ttl
 
     @ttl.setter
-    def ttl(self, value: timedelta):
+    def ttl(self, value: timedelta) -> None:
         self._ttl = value
