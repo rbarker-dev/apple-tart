@@ -1,0 +1,20 @@
+# .pre-commit-config.yaml
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: cc3b3aa750dede728c7b218135ccb7d4fe36a59f
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 990c7dbf0f146ff5c0566bd9a51b927b397ef15f
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 5f6ec56cfa6f8c67648d863582c7ae2f206d5c1c
+    hooks:
+      - id: gitleaks

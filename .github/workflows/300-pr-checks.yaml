@@ -1,0 +1,43 @@
+# PR Checks workflow for apple-tart project
+name: "300 [DISP] PR Checks"
+on:
+    workflow_dispatch:
+    push:
+        branches:
+            - main
+            - release/**
+    pull_request:
+        branches:
+            - main
+            - release/**
+
+permissions:
+    contents: read
+
+jobs:
+    pr-checks:
+        runs-on: ubuntu-latest
+        name: Run PR Checks for apple-tart
+        steps:
+            - name: Initialize GitHub Job
+              uses: PandasWhoCode/initialize-github-job@b445cee052fb84ff29e508f84b9857095f6bc247 # v2.1.0
+              with:
+                checkout: "true"
+                checkout-token: "${{ secrets.GITHUB_TOKEN }}"
+                checkout-fetch-depth: "0"
+                setup-uv: "true"
+                uv-token: "${{ secrets.GITHUB_TOKEN }}"
+                uv-python-version: "3.15"
+                uv-activate-env: "true"
+                setup-task: "true"
+
+            # Run the lint, type-check, import order, and pytests
+            # for apple-tart on PRs
+            - name: Run Checks
+              id: run-checks
+              run: task default
+
+            # Perform secret scanning on PRs
+            - name: Secret Scanning
+              id: secret-scanning
+              run: task scan

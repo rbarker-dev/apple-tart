@@ -1,0 +1,56 @@
+[project]
+name = "apple-tart"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Roger Barker", email = "roger@pandaswhocode.com" }
+]
+requires-python = ">=3.15"
+dependencies = []
+
+[project.scripts]
+apple-tart = "apple_tart.main:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13.15,<0.14.0"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.importlinter]
+root_package = "apple_tart"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Core stays pure"
+type = "forbidden"
+source_modules = ["apple_tart.core"]
+forbidden_modules = [
+    "fastapi", "starlette", "httpx", "sqlite3", "subprocess",
+    "apple_tart.api", "apple_tart.store", "apple_tart.backends",
+    "apple_tart.github", "apple_tart.agent", "apple_tart.cli"
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+packages = ["apple_tart"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "betterleaks>=2.0.3",
+    "import-linter>=2.17",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
