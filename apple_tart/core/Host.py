@@ -1,13 +1,11 @@
 class Host:
-    HOST_ID_LIST = []
-
     def __init__(self, name: str):
-        self.name = name
+        self.id = name
 
     @property
-    def name(self):
-        return self._name
+    def id(self):
+        return self._id
 
-    @name.setter
-    def name(self, value: str):
-        self._name = value
+    @id.setter
+    def id(self, value: str):
+        self._id = value

@@ -7,9 +7,17 @@ from apple_tart.core.SlotData import SlotID, SlotState
 
 class slot:
     def __init__(self, slot_id: SlotID, state: SlotState, host: Host):
-        self.slot_id = slot_id
+        self.slot_id = f"{host.id}_{slot_id.value}"
         self.state = state
-        self.host = host
+        self.host_id = host.id
+
+    @property
+    def host_id(self):
+        return self._host_id
+
+    @host_id.setter
+    def host_id(self, value):
+        self._host_id = value
 
     @property
     def slot_id(self):
@@ -18,6 +26,14 @@ class slot:
     @slot_id.setter
     def slot_id(self, value):
         self._slot_id = value
+
+    @property
+    def state(self):
+        return self._state
+
+    @state.setter
+    def state(self, value):
+        self._state = value
 
     @property
     def is_available(self):
