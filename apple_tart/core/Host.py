@@ -1,6 +1,8 @@
 class Host:
+    HOST_ID_LIST = []
+
     def __init__(self, name: str):
-        self._name = name
+        self.name = name
 
     @property
     def name(self):
