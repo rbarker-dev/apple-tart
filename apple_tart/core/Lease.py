@@ -58,6 +58,10 @@ class Lease:
 
     @expiration.setter
     def expiration(self, value: datetime):
+        if value > self.clock.initialization_time + self.MAX_TTL:
+            raise ValueError(
+                "Expiration cannot exceed maximum allowed expiration time."
+            )
         self._expiration = value
 
     @property
