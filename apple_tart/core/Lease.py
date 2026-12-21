@@ -12,6 +12,15 @@ class Lease:
         self.clock = clock if clock is not None else Clock()
         self.ttl = ttl
         self.expiration = self.clock.now + ttl
+        self.created_at = clock.now
+
+    @property
+    def created_at(self) -> datetime:
+        return self._created_at
+
+    @created_at.setter
+    def created_at(self, value: datetime):
+        self._created_at = value
 
     @property
     def host(self) -> Host:
@@ -43,7 +52,7 @@ class Lease:
 
         # Raise an error if the TTL would extend beyond the maximum allowed
         # expiration time.
-        if self.clock.initialization_time + value > datetime.now() + self.MAX_TTL:
+        if self.created_at + value > self.clock.now + self.MAX_TTL:
             raise ValueError(
                 "TTL cannot extend beyond the maximum allowed expiration time."
             )
