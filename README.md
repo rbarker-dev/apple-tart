@@ -67,4 +67,4 @@ according to their implementation timeline.
 
 ## Making Changes
 
-Changes to apple-tart can be proposed via PRs in [**ATD** Apple-Tart Decision)](docs/decisions/atds).
+Changes to apple-tart can be proposed via PRs in [**ATD** (Apple-Tart Decision)](docs/decisions/atds).

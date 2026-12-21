@@ -4,14 +4,14 @@
 
 Proposed | Accepted | Rejected | Deprecated | Superseded
 
-### Context
+## Context
 
 Decision that needs to be made
 
-### Decision
+## Decision
 
 Description of the decision
 
-### Consequences
+## Consequences
 
 - Bulleted list detailing consequences of the ATD
