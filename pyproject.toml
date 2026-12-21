@@ -32,7 +32,8 @@ type = "forbidden"
 source_modules = ["apple_tart.core"]
 forbidden_modules = [
     "fastapi", "starlette", "httpx", "sqlite3", "subprocess",
-    "apple_tart.api", "apple_tart.store", "apple_tart.backends", "apple_tart.github"
+    "apple_tart.api", "apple_tart.store", "apple_tart.backends",
+    "apple_tart.github", "apple_tart.agent", "apple_tart.cli"
 ]
 
 [tool.ruff.lint]
