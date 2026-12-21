@@ -1,18 +1,18 @@
 from datetime import datetime, timedelta
 
-from Clock import Clock
-from Host import Host
+from .Clock import Clock
+from .Host import Host
 
 
 class Lease:
     def __init__(self, host: Host, clock: Clock, ttl: timedelta):
-        self._host = host
-        self._clock = clock
-        self._ttl = ttl
-        self._expiration = clock.now() + ttl
+        self.host = host
+        self.clock = clock if clock is not None else Clock()
+        self.ttl = ttl
+        self.expiration = self.clock.now + ttl
 
     @property
-    def host(self):
+    def host(self) -> Host:
         return self._host
 
     @host.setter
@@ -20,7 +20,7 @@ class Lease:
         self._host = value
 
     @property
-    def clock(self):
+    def clock(self) -> Clock:
         return self._clock
 
     @clock.setter
@@ -28,16 +28,16 @@ class Lease:
         self._clock = value
 
     @property
-    def ttl(self):
+    def ttl(self) -> timedelta:
         return self._ttl
 
     @ttl.setter
     def ttl(self, value: timedelta):
         self._ttl = value
-        self._expiration = self._clock.now() + self._ttl
+        self._expiration = self._clock.now + self._ttl
 
     @property
-    def expiration(self):
+    def expiration(self) -> datetime:
         return self._expiration
 
     @expiration.setter
