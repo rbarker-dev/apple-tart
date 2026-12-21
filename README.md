@@ -22,8 +22,8 @@ Initially the work is practice drills plus the agent API against the fake backen
 ### Phase 1 - Set up project and Initial Drills
 
 - Project scaffold: uv, Python 3.15, ruff, mypy, pytest, import-linter, CI
-- M1 lease manager as a 45-minute drill
-- M2 scheduler as a 60-minute drill, with property tests
+- M1: lease manager with idempotency, TTLs and fencing
+- M2: scheduler with property tests
 - Agent API: hand-written OpenAPI 3.1 first, then a FastAPI agent over the fake backend, then a diff of the two specs
 
 ### Phase 2 - Mocked back-end

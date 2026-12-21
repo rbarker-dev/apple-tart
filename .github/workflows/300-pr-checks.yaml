@@ -24,20 +24,12 @@ jobs:
               with:
                 checkout: "true"
                 checkout-token: "${{ secrets.GITHUB_TOKEN }}"
+                checkout-fetch-depth: "0"
                 setup-uv: "true"
                 uv-token: "${{ secrets.GITHUB_TOKEN }}"
                 uv-python-version: "3.15"
                 uv-activate-env: "true"
                 setup-task: "true"
-
-            # PRs: scan only the commits in the PR
-            - name: Secret scan
-              run: |
-                if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-                    gitleaks git --redact --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.sha }}" .
-                else
-                    gitleaks git --redact .
-                fi
 
             # Run the lint, type-check, import order, and pytests
             # for apple-tart on PRs

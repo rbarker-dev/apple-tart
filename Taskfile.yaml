@@ -4,9 +4,8 @@ output: prefixed
 tasks:
   default:
     desc: "Run all checks"
-    deps:
-      - setup
     cmds:
+      - task: setup
       - task: lint
       - task: typecheck
       - task: imports
@@ -14,6 +13,7 @@ tasks:
 
   setup:
     desc: "Setup the development environment"
+    run: once
     cmds:
       - echo "Setting up development environment"
       - uv sync --locked
@@ -39,6 +39,28 @@ tasks:
       - setup
     cmds:
       - uv run --locked import-linter lint
+
+  scan:
+    desc: "Run secret scan"
+    deps:
+      - setup
+    cmds:
+      - echo "Running betterleaks on apple_tart"
+      - uv run --locked betterleaks ./apple_tart
+      - echo "Running betterleaks on docs"
+      - uv run --locked betterleaks ./docs
+      - echo "Running betterleaks on tests"
+      - uv run --locked betterleaks ./tests
+      - echo "Running betterleaks on .github/workflows"
+      - uv run --locked betterleaks ./.github/workflows
+      - echo "Running betterleaks on scripts"
+      - uv run --locked betterleaks ./scripts
+      - echo "Running betterleaks on sim"
+      - uv run --locked betterleaks ./sim
+      - echo "Running betterleaks on pyproject.toml"
+      - uv run --locked betterleaks ./pyproject.toml
+      - echo "Running betterleaks on Taskfile.yaml"
+      - uv run --locked betterleaks ./Taskfile.yaml
 
   test:
     desc: "Run tests"

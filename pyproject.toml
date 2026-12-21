@@ -16,6 +16,9 @@ apple-tart = "apple_tart.main:main"
 requires = ["uv_build>=0.13.15,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.uv]
+required-version = ">=0.13.15,<0.14.0"
+
 [tool.uv.build-backend]
 module-root = ""
 
@@ -32,9 +35,21 @@ forbidden_modules = [
     "apple_tart.api", "apple_tart.store", "apple_tart.backends", "apple_tart.github"
 ]
 
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+packages = ["apple_tart"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
 [dependency-groups]
 dev = [
+    "betterleaks>=2.0.3",
     "import-linter>=2.17",
+    "mypy>=2.5.0",
     "pytest>=9.2.0",
     "ruff>=0.17.7",
 ]
