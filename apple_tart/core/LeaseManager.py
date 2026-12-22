@@ -13,40 +13,69 @@ from apple_tart.core.LeaseState import LeaseState
 class LeaseManager:
     def __init__(self, hosts: list[Host], clock: Clock, ids: IdGen, ttl: timedelta):
         # Initialize the lease manager
-        self.leases = {}
+        self._leases: dict[LeaseID, Lease] = {}
+        self._ids: list[LeaseID] = []
         self.hosts = hosts
         self.clock = clock
         self.ttl = ttl
+        self.idemp_keys: list[str] = []
         self._id_gen = ids
 
     def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
+        # Check the idempotency key to prevent duplicate lease acquisitions
+        if idempotency_key in self.idemp_keys:
+            raise ValueError("Duplicate idempotency key")
+        self.idemp_keys.append(idempotency_key)
+
+        # Grab an ID
         id = self._id_gen.lease_id()
         self.ids = id
-        return Lease.grant(
+
+        # Reserve the slot in the host
+        host_slots = request.host.slots
+        slot_id: str = ""
+        token: int = 0
+        for slot in host_slots:
+            if slot.is_available:
+                slot.is_occupied = True
+                slot_id = slot.slot_id
+                token = slot.token
+                break
+            else:
+                print(f"Slot {slot.slot_id} is not available for reservation")
+        if slot_id == "":
+            raise ValueError("No available slots found")
+
+        # Create the lease
+        lease = Lease.grant(
             id=id,
-            slot_id=request.host.slot_id,
-            token=request.host.slots[request.host.slot_id].token,
+            slot_id=slot_id,
+            token=token,
             idempotency_key=idempotency_key,
             state=LeaseState.ACTIVE,
             create_time=self.clock.now(),
             ttl=self.ttl,
         )
 
-    def renew(self, lease_id: str, ttl: timedelta) -> Lease:
+        # Store the lease in the manager's lease dictionary
+        self.leases[id] = lease
+        return lease
+
+    def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
-        lease = self.leases[lease_id]
+        lease: Lease = self.leases[lease_id]
         lease.renew(now=self.clock.now(), ttl=ttl)
         return lease
 
-    def release(self, lease_id: str) -> Lease:
+    def release(self, lease_id: LeaseID) -> Lease:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease = self.leases[lease_id]
         lease.release()
         return lease
 
-    def expire_due(self) -> list[Lease]:  # type: ignore
+    def expire_due(self) -> list[Lease]:
         return []
 
     def confirm_deleted(self, slot_id: str, token: int) -> None:
@@ -54,12 +83,8 @@ class LeaseManager:
 
     #### Properties
     @property
-    def leases(self) -> dict:
+    def leases(self) -> dict[LeaseID, Lease]:
         return self._leases
-
-    @leases.setter
-    def leases(self, value: dict) -> None:
-        self._leases = value
 
     @property
     def hosts(self) -> list[Host]:
@@ -91,9 +116,12 @@ class LeaseManager:
 
     @ids.setter
     def ids(self, value: LeaseID) -> None:
-        if not hasattr(self, "_ids"):
-            self._ids = []
         if value not in self._ids:
             self._ids.append(value)
         else:
             raise ValueError("ID already added")
+
+    def add_lease(self, lease_id: LeaseID, lease: Lease) -> None:
+        if lease_id in self._leases:
+            raise ValueError("Lease ID already exists")
+        self._leases[lease_id] = lease
