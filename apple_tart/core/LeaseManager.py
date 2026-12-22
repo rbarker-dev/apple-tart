@@ -16,12 +16,14 @@ class LeaseManager:
         self.leases = {}
         self.hosts = hosts
         self.clock = clock
-        self.ids = ids
         self.ttl = ttl
+        self._id_gen = ids
 
     def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
+        id = self._id_gen.lease_id()
+        self.ids = id
         return Lease.grant(
-            id=self.ids.lease_id(),
+            id=id,
             slot_id=request.host.slot_id,
             token=request.host.slots[request.host.slot_id].token,
             idempotency_key=idempotency_key,
