@@ -5,8 +5,9 @@ from datetime import timedelta
 from apple_tart.core.Clock import Clock
 from apple_tart.core.Host import Host
 from apple_tart.core.IDs import IdGen, LeaseID
-from apple_tart.core.Lease import Lease, LeaseState
+from apple_tart.core.Lease import Lease
 from apple_tart.core.LeaseRequest import LeaseRequest
+from apple_tart.core.LeaseState import LeaseState
 
 
 class LeaseManager:
@@ -19,32 +20,29 @@ class LeaseManager:
         self.ttl = ttl
 
     def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
-        return Lease(
+        return Lease.grant(
             id=self.ids.lease_id(),
             slot_id=request.host.slot_id,
-            token=0,
+            token=request.host.slots[request.host.slot_id].token,
             idempotency_key=idempotency_key,
             state=LeaseState.ACTIVE,
-            created_at=self.clock.now(),
-            updated_at=self.clock.now(),
-            expires_at=self.clock.now() + self.ttl,
+            create_time=self.clock.now(),
+            ttl=self.ttl,
         )
 
     def renew(self, lease_id: str, ttl: timedelta) -> Lease:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease = self.leases[lease_id]
-        lease.expires_at = self.clock.now() + ttl
-        lease.updated_at = self.clock.now()
+        lease.renew(now=self.clock.now(), ttl=ttl)
         return lease
 
     def release(self, lease_id: str) -> Lease:
-        return Lease(
-            slot_id=self.leases[lease_id].host.slot_id,
-            host=self.leases[lease_id].host,
-            clock=self.clock,
-            ttl=self.ttl,
-        )
+        if lease_id not in self.leases:
+            raise ValueError("Lease not found")
+        lease = self.leases[lease_id]
+        lease.release()
+        return lease
 
     def expire_due(self) -> list[Lease]:  # type: ignore
         return []

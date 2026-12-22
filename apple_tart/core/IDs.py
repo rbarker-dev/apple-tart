@@ -16,7 +16,7 @@ class UuidIdGen:
 
 
 class SequentialIdGen:
-    def __init__(self):
+    def __init__(self) -> None:
         self._counter = 0
 
     def lease_id(self) -> LeaseID:

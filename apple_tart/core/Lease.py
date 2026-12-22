@@ -1,91 +1,75 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Self
 
+from apple_tart.core.IDs import LeaseID
 from apple_tart.core.LeaseState import LeaseState
 
+# Max TTL for a Lease is 2 weeks
 MAX_TTL: timedelta = timedelta(days=14)
 
 
+# Lease represents a time-bound allocation of a resource slot.
 @dataclass
 class Lease:
-    _id: str
-    _slot_id: str
-    _token: int
-    _idempotency_key: str
-    _state: LeaseState
-    _created_at: datetime
-    _updated_at: datetime
-    _expires_at: datetime
-    _max_expires_date: datetime
+    id: str
+    slot_id: str
+    token: int
+    idempotency_key: str
+    state: LeaseState
+    created_at: datetime
+    updated_at: datetime
+    expires_at: datetime
+    max_expires_date: datetime
 
-    # Properties and Setters
-    @property
-    def id(self) -> str:
-        return self._id
+    # Grant a new lease with the specified parameters and TTL
+    @classmethod
+    def grant(
+        cls,
+        *,
+        id: LeaseID,
+        slot_id: str,
+        token: int,
+        idempotency_key: str,
+        state: LeaseState,
+        create_time: datetime,
+        ttl: timedelta,
+    ) -> Self:
+        if ttl > MAX_TTL:
+            raise ValueError("TTL exceeds maximum allowed value")
 
-    @id.setter
-    def id(self, value: str) -> None:
-        self._id = value
+        created_at = create_time
+        updated_at = create_time
+        expires_at = create_time + ttl
+        max_expires_date = create_time + MAX_TTL
 
-    @property
-    def slot_id(self) -> str:
-        return self._slot_id
+        return cls(
+            id=id,
+            slot_id=slot_id,
+            token=token,
+            idempotency_key=idempotency_key,
+            state=state,
+            created_at=created_at,
+            updated_at=updated_at,
+            expires_at=expires_at,
+            max_expires_date=max_expires_date,
+        )
 
-    @slot_id.setter
-    def slot_id(self, value: str) -> None:
-        self._slot_id = value
+    # Renew the lease by extending its TTL
+    # respecting the maximum allowed expiration date
+    def renew(self, now: datetime, ttl: timedelta) -> None:
+        if ttl > MAX_TTL or ttl <= timedelta(0):
+            raise ValueError("TTL exceeds maximum allowed value or is non-positive")
+        if self.expires_at + ttl > self.max_expires_date:
+            raise ValueError(
+                f"TTL exceeds maximum allowed value: {self.max_expires_date}"
+            )
+        self.expires_at = self.expires_at + ttl
+        self.updated_at = now
 
-    @property
-    def token(self) -> int:
-        return self._token
-
-    @token.setter
-    def token(self, value: int) -> None:
-        self._token = value
-
-    @property
-    def idempotency_key(self) -> str:
-        return self._idempotency_key
-
-    @idempotency_key.setter
-    def idempotency_key(self, value: str) -> None:
-        self._idempotency_key = value
-
-    @property
-    def state(self) -> LeaseState:
-        return self._state
-
-    @state.setter
-    def state(self, value: LeaseState) -> None:
-        self._state = value
-
-    @property
-    def created_at(self) -> datetime:
-        return self._created_at
-
-    @created_at.setter
-    def created_at(self, value: datetime) -> None:
-        self._created_at = value
-        self._max_expires_date = self._created_at + MAX_TTL
-
-    @property
-    def updated_at(self) -> datetime:
-        return self._updated_at
-
-    @updated_at.setter
-    def updated_at(self, value: datetime) -> None:
-        self._updated_at = value
-
-    @property
-    def expires_at(self) -> datetime:
-        return self._expires_at
-
-    @expires_at.setter
-    def expires_at(self, value: timedelta) -> None:
-        if (self.expires_at + value) > self.max_expires_date:
-            raise ValueError("Expires at cannot exceed max expires date.")
-        self._expires_at = self.exires_at + value
-
-    @property
-    def max_expires_date(self) -> datetime:
-        return self._max_expires_date
+    # Release the lease immediately, marking it as released and updating timestamps
+    def release(self) -> None:
+        now: datetime = datetime.now()
+        self.state = LeaseState.RELEASED
+        self.updated_at = now
+        self.expires_at = now

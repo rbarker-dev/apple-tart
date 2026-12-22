@@ -8,6 +8,16 @@ class Slot:
         self.slot_id = f"{host_id}_{slot_id.value}"
         self.state = state
         self.host_id = host_id
+        self.token = 0
+
+    # Properties
+    @property
+    def token(self) -> int:
+        return self._token
+
+    @token.setter
+    def token(self, value: int) -> None:
+        self._token = value
 
     @property
     def host_id(self) -> str:
@@ -77,3 +87,7 @@ class Slot:
     def is_tear_down(self, value: bool) -> None:
         if value:
             self.state = SlotState.TEAR_DOWN
+
+    # Increment the token for the slot
+    def increment_token(self) -> None:
+        self._token += 1
