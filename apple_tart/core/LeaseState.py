@@ -8,6 +8,7 @@ class LeaseState(StrEnum):
     EXPIRED = "expired"
     PENDING = "pending"
     PROVISIONING = "provisioning"
+    RESERVED = "reserved"
     FAILED = "failed"
 
 
