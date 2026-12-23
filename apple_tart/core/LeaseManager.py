@@ -72,10 +72,17 @@ class LeaseManager:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease = self.leases[lease_id]
-        lease.release()
+        lease.release(self.clock.now())
         return lease
 
     def expire_due(self) -> list[Lease]:
+        now = self.clock.now()
+        expired_leases = []
+        for lease in self._leases.values():
+            if lease.expires_at <= now and lease.state not in LeaseState.EXPIRED:
+                lease.release(now)
+                expired_leases.append(lease)
+        return expired_leases
         return []
 
     def confirm_deleted(self, slot_id: str, token: int) -> None:

@@ -68,8 +68,7 @@ class Lease:
         self.updated_at = now
 
     # Release the lease immediately, marking it as released and updating timestamps
-    def release(self) -> None:
-        now: datetime = datetime.now()
+    def release(self, now: datetime) -> None:
         self.state = LeaseState.RELEASED
         self.updated_at = now
         self.expires_at = now
