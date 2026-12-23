@@ -22,7 +22,6 @@ class Lease:
     expires_at: datetime
     max_expires_date: datetime
 
-    # Grant a new lease with the specified parameters and TTL
     @classmethod
     def grant(
         cls,
@@ -35,6 +34,24 @@ class Lease:
         create_time: datetime,
         ttl: timedelta,
     ) -> Self:
+        """
+        Grant a new lease with the specified parameters and TTL.
+
+        Args:
+            id: LeaseID of the lease.
+            slot_id: ID of the resource slot.
+            token: Token associated with the lease.
+            idempotency_key: Idempotency key for the lease.
+            state: Initial state of the lease.
+            create_time: Creation time of the lease.
+            ttl: Time-to-live for the lease.
+
+        Returns:
+            Lease: The newly granted lease.
+
+        Raises:
+            ValueError: If TTL exceeds the maximum allowed value.
+        """
         if ttl > MAX_TTL:
             raise ValueError("TTL exceeds maximum allowed value")
 
@@ -55,9 +72,23 @@ class Lease:
             max_expires_date=max_expires_date,
         )
 
-    # Renew the lease by extending its TTL
-    # respecting the maximum allowed expiration date
     def renew(self, now: datetime, ttl: timedelta) -> None:
+        """
+        Renew the lease by extending its TTL.
+
+        Summary:
+            Renewal respects the maximum allowed expiration date.
+
+        Args:
+            now: Current time for the renewal operation.
+            ttl: Time-to-live for the renewal.
+
+        Raises:
+            ValueError: If TTL exceeds the maximum allowed value or is non-positive.
+                        Also raised if the renewal would extend beyond
+                        the maximum allowed expiration date.
+        """
+
         if ttl > MAX_TTL or ttl <= timedelta(0):
             raise ValueError("TTL exceeds maximum allowed value or is non-positive")
         if self.expires_at + ttl > self.max_expires_date:
@@ -67,8 +98,37 @@ class Lease:
         self.expires_at = self.expires_at + ttl
         self.updated_at = now
 
-    # Release the lease immediately, marking it as released and updating timestamps
     def release(self, now: datetime) -> None:
+        """
+        Release the lease immediately.
+
+        Summary:
+            Marks the lease as released and updates timestamps accordingly.
+            Updates the lease state to RELEASED and sets the expiration time to now.
+
+        Args:
+            now: Current time for the release operation.
+
+        Returns:
+            None
+        """
         self.state = LeaseState.RELEASED
+        self.updated_at = now
+        self.expires_at = now
+
+    def expire(self, now: datetime) -> None:
+        """
+        Expire the lease immediately.
+
+        Summary:
+            Expire the lease immediately, marking it as expired and updating timestamps.
+
+        Args:
+            now: Current time for the expiration operation.
+
+        Returns:
+            None
+        """
+        self.state = LeaseState.EXPIRED
         self.updated_at = now
         self.expires_at = now

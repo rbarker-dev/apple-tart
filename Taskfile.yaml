@@ -65,7 +65,7 @@ tasks:
     deps:
       - setup
     cmds:
-      - uv run --locked pytest .
+      - uv run --locked pytest . --verbose
 
   clean:
     desc: "Clean up the development environment"
