@@ -112,6 +112,8 @@ class Lease:
         Returns:
             None
         """
+        if self.get_state() == LeaseState.EXPIRED:
+            raise ValueError("Cannot release an expired lease")
         self.state = LeaseState.RELEASED
         self.updated_at = now
         self.expires_at = now
@@ -131,7 +133,6 @@ class Lease:
         """
         self.state = LeaseState.EXPIRED
         self.updated_at = now
-        self.expires_at = now
 
     def activate(self, now: datetime) -> None:
         """
