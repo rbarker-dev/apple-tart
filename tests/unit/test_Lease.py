@@ -174,3 +174,36 @@ def test_lease_renew_non_positive_ttl_raises_error() -> None:
         lease.renew(now=clock.now(), ttl=timedelta(minutes=0))
     except ValueError as e:
         assert "TTL exceeds maximum allowed value or is non-positive" in str(e)
+
+
+def test_lease_should_expire() -> None:
+    """
+    Verify the lease returns the correct expiration status.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    host, clock = configure_test_params()
+    lease = Lease.grant(
+        id=LeaseID("test_id"),
+        slot_id=host.slots[0].slot_id,
+        token=host.slots[0].token,
+        idempotency_key="test_lease_should_expire",
+        state=LeaseState.RESERVED,
+        create_time=clock.now(),
+        ttl=timedelta(minutes=5),
+    )
+
+    # Initially, the lease should not expire
+    assert not lease.should_expire(clock.now())
+
+    # Advance time within the lease's TTL
+    clock.advance(timedelta(minutes=4))
+    assert not lease.should_expire(clock.now())
+
+    # Advance time beyond the lease's expiration
+    clock.advance(timedelta(minutes=6))
+    assert lease.should_expire(clock.now())

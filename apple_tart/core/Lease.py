@@ -132,3 +132,42 @@ class Lease:
         self.state = LeaseState.EXPIRED
         self.updated_at = now
         self.expires_at = now
+
+    def activate(self, now: datetime) -> None:
+        """
+        Activate the lease immediately.
+
+        Summary:
+            Marks the lease as active and updates timestamps.
+
+        Args:
+            now: Current time for the activation operation.
+
+        Returns:
+            None
+        """
+        if now >= self.expires_at:
+            raise ValueError("Cannot activate an expired lease")
+        self.state = LeaseState.ACTIVE
+        self.updated_at = now
+
+    def get_state(self) -> LeaseState:
+        """
+        Get the current state of the lease.
+
+        Returns:
+            LeaseState: The current state of the lease.
+        """
+        return self.state
+
+    def should_expire(self, now: datetime) -> bool:
+        """
+        Check if the lease should expire based on the current time.
+
+        Args:
+            now: Current time for the expiration check.
+
+        Returns:
+            bool: True if the lease should expire, False otherwise.
+        """
+        return now >= self.expires_at
