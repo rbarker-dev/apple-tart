@@ -19,3 +19,22 @@ def test_host_initializes() -> None:
     slot2: Slot = host.slots[1]
     assert slot1.slot_id == "test_host_1"
     assert slot2.slot_id == "test_host_2"
+
+
+def test_mutation_of_host_id_fails() -> None:
+    """
+    Verifies that attempting to mutate the Host ID after initialization fails.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    host: Host = Host(name="test_host")
+    original_id: str = host.id
+    try:
+        host.id = "new_id"
+    except AttributeError as e:
+        assert "Host ID cannot be modified after initialization." in str(e)
+    assert host.id == original_id
