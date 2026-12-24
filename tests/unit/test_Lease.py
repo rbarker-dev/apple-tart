@@ -68,13 +68,19 @@ def test_lease_releases() -> None:
         create_time=clock.now(),
         ttl=timedelta(minutes=5),
     )
+    # Advance the clock to simulate time passing
     clock.advance(timedelta(minutes=4))
+
+    # Ensure the lease is still non-expired before releasing
     assert lease.expires_at > clock.now()
-    tmp_expires_at = lease.expires_at
+    tmp_expires_at = lease.expires_at  # capture the current expiration time
+
+    # Release the lease
     lease.release(clock.now())
+
+    # Verify the lease state and expiration time after release
     assert lease.state == LeaseState.RELEASED
-    assert lease.expires_at == clock.now()
-    assert tmp_expires_at > lease.expires_at
+    assert lease.expires_at == tmp_expires_at  # shouldn't have moved.
     assert lease.updated_at == clock.now()
 
 
@@ -359,5 +365,105 @@ def test_lease_release_after_expiration_raises_value_error() -> None:
     try:
         lease.release(now=clock.now())
     except ValueError as e:
-        assert "Cannot release an expired lease" in str(e)
+        assert "Cannot release a terminal lease" in str(e)
+    assert lease.get_state() == LeaseState.EXPIRED
+
+
+def test_lease_expires_on_release_when_should_expire() -> None:
+    """
+    Verify that releasing a lease that should expire triggers expiration.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    host, clock = configure_test_params()
+    lease = Lease.grant(
+        id=LeaseID("test_lease_expires_on_release"),
+        slot_id=host.slots[0].slot_id,
+        token=host.slots[0].token,
+        idempotency_key="test_lease_expires_on_release",
+        state=LeaseState.RESERVED,
+        create_time=clock.now(),
+        ttl=timedelta(minutes=5),
+    )
+
+    # Advance time beyond the lease's expiration
+    clock.advance(timedelta(hours=1))
+    assert lease.should_expire(now=clock.now()) is True
+
+    # Attempt to release the lease, which should trigger expiration
+    lease.release(now=clock.now())
+    assert lease.get_state() == LeaseState.EXPIRED
+    assert lease.updated_at == clock.now()
+
+
+def test_lease_expire_released_lease_raises_value_error() -> None:
+    """
+    Verify that expiring a released lease raises a ValueError.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    host, clock = configure_test_params()
+    lease = Lease.grant(
+        id=LeaseID("test_lease_expire_released"),
+        slot_id=host.slots[0].slot_id,
+        token=host.slots[0].token,
+        idempotency_key="test_lease_expire_released",
+        state=LeaseState.RESERVED,
+        create_time=clock.now(),
+        ttl=timedelta(minutes=5),
+    )
+
+    lease.release(now=clock.now())
+    assert lease.get_state() == LeaseState.RELEASED
+    clock.advance(timedelta(hours=1))
+    try:
+        lease.expire(now=clock.now())
+    except ValueError as e:
+        assert "Cannot expire a terminal lease" in str(e)
+    assert lease.get_state() == LeaseState.RELEASED
+
+
+def test_lease_activate_expired_lease_raises_value_error() -> None:
+    """
+    Verify that activating an expired lease raises a ValueError.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    # configure lease
+    host, clock = configure_test_params()
+    lease = Lease.grant(
+        id=LeaseID("test_lease_activate_expired"),
+        slot_id=host.slots[0].slot_id,
+        token=host.slots[0].token,
+        idempotency_key="test_lease_activate_expired",
+        state=LeaseState.RESERVED,
+        create_time=clock.now(),
+        ttl=timedelta(minutes=5),
+    )
+
+    # advance time to ensure lease should expire
+    clock.advance(timedelta(hours=1))
+    assert lease.should_expire(now=clock.now()) is True
+
+    # expire the lease to simulate it being past its TTL
+    lease.expire(now=clock.now())
+    assert lease.get_state() == LeaseState.EXPIRED
+
+    # attempt to activate the expired lease and expect a ValueError
+    try:
+        lease.activate(now=clock.now())
+    except ValueError as e:
+        assert "Cannot activate a terminal lease" in str(e)
     assert lease.get_state() == LeaseState.EXPIRED

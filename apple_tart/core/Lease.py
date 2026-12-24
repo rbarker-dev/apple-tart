@@ -7,6 +7,7 @@ from apple_tart.core.LeaseState import LeaseState
 
 # Max TTL for a Lease is 2 weeks
 MAX_TTL: timedelta = timedelta(days=14)
+TERMINAL: set[LeaseState] = {LeaseState.EXPIRED, LeaseState.RELEASED}
 
 
 # Lease represents a time-bound allocation of a resource slot.
@@ -112,11 +113,18 @@ class Lease:
         Returns:
             None
         """
-        if self.get_state() == LeaseState.EXPIRED:
-            raise ValueError("Cannot release an expired lease")
-        self.state = LeaseState.RELEASED
-        self.updated_at = now
-        self.expires_at = now
+        if self.get_state() in TERMINAL:
+            raise ValueError("Cannot release a terminal lease")
+
+        # If the lease should expire, expire it instead.
+        if self.should_expire(now):
+            try:
+                self.expire(now)
+            except ValueError:
+                pass
+        else:
+            self.state = LeaseState.RELEASED
+            self.updated_at = now
 
     def expire(self, now: datetime) -> None:
         """
@@ -131,6 +139,8 @@ class Lease:
         Returns:
             None
         """
+        if self.get_state() in TERMINAL:
+            raise ValueError("Cannot expire a terminal lease")
         self.state = LeaseState.EXPIRED
         self.updated_at = now
 
@@ -147,7 +157,14 @@ class Lease:
         Returns:
             None
         """
+        if self.get_state() in TERMINAL:
+            raise ValueError("Cannot activate a terminal lease")
         if now >= self.expires_at:
+            if self.should_expire(now):
+                try:
+                    self.expire(now)
+                except ValueError:
+                    pass
             raise ValueError("Cannot activate an expired lease")
         self.state = LeaseState.ACTIVE
         self.updated_at = now
@@ -171,4 +188,6 @@ class Lease:
         Returns:
             bool: True if the lease should expire, False otherwise.
         """
+        if self.get_state() in TERMINAL:
+            return False
         return now >= self.expires_at
