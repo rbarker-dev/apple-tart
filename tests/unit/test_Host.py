@@ -21,7 +21,7 @@ def test_host_initializes() -> None:
     assert slot2.slot_id == "test_host_2"
 
 
-def test_mutation_of_host_id_fails() -> None:
+def test_host_id_is_immutable() -> None:
     """
     Verifies that attempting to mutate the Host ID after initialization fails.
 
