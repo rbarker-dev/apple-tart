@@ -43,6 +43,11 @@ class LeaseManager:
         Returns:
             Lease: The acquired lease object.
         """
+        # check the ttl from the request, if it is negative,
+        # use the manager's default ttl
+        if request.ttl.total_seconds() < 0:
+            request.ttl = self.ttl
+
         # grab the fingerprint
         fingerprint: str = f"{request.host.id}|{request.ttl.total_seconds()}"
 
@@ -71,11 +76,6 @@ class LeaseManager:
                 print(f"Slot {slot.slot_id} is not available for reservation")
         if slot_idx == -1:
             raise ValueError("No available slots found")
-
-        # check the ttl from the request, if it is negative,
-        # use the manager's default ttl
-        if request.ttl.total_seconds() < 0:
-            request.ttl = self.ttl
 
         host_idx = self.hosts.index(request.host)
 
