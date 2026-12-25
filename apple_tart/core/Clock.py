@@ -29,7 +29,6 @@ class SystemClock(Clock):
         Returns:
             datetime: The current system time.
         """
-        print("SystemClock advance is a No-Op")
         _ = delta
 
 
