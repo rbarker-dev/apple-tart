@@ -13,3 +13,4 @@ class SlotState(StrEnum):
 class SlotID(Enum):
     SLOT_1 = 1
     SLOT_2 = 2
+    COUNT = 2

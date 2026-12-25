@@ -25,12 +25,17 @@ class LeaseManager:
     def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
         # Check the idempotency key to prevent duplicate lease acquisitions
         if idempotency_key in self.idemp_keys:
-            raise ValueError("Duplicate idempotency key")
+            # Return the existing lease associated with this idempotency key
+            for lease in self._leases.values():
+                if lease.idempotency_key == idempotency_key:
+                    return lease
+
+        # If the idempotency key is new, proceed to acquire a new lease
         self.idemp_keys.append(idempotency_key)
 
         # Grab an ID
         id = self._id_gen.lease_id()
-        self.ids = id
+        self.ids.append(id)
 
         # Reserve the slot in the host
         host_slots = request.host.slots
@@ -121,13 +126,6 @@ class LeaseManager:
     @property
     def ids(self) -> list[LeaseID]:
         return self._ids
-
-    @ids.setter
-    def ids(self, value: LeaseID) -> None:
-        if value not in self._ids:
-            self._ids.append(value)
-        else:
-            raise ValueError("ID already added")
 
     def add_lease(self, lease_id: LeaseID, lease: Lease) -> None:
         if lease_id in self._leases:

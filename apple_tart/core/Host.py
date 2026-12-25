@@ -15,8 +15,9 @@ class Host:
         """
         self._host_id_set: bool = False
         self.id: str = name
-        self.slots: tuple[Slot, Slot] = tuple(
-            Slot.assign(host_id=self.id, slot_id=SlotID(i).value) for i in SlotID
+        self.slots: tuple[Slot, ...] = tuple(
+            Slot.assign(host_id=self.id, slot_id=str(SlotID(i).value))
+            for i in range(SlotID.COUNT.value)
         )
 
     @property
