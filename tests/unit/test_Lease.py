@@ -296,7 +296,7 @@ def test_lease_activation_fails_for_expired_lease() -> None:
 
     # Advance time beyond the lease's expiration
     clock.advance(timedelta(minutes=6))
-
+    # Activate the lease and expect it to fail due to expiration.
     pytest.raises(ValueError, lambda: lease.activate(now=clock.now()))
 
 

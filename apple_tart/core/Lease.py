@@ -5,11 +5,10 @@ from typing import Self
 import pytest
 
 from apple_tart.core.IDs import LeaseID
-from apple_tart.core.LeaseState import LeaseState
+from apple_tart.core.LeaseState import TERMINAL, LeaseState
 
 # Max TTL for a Lease is 2 weeks
 MAX_TTL: timedelta = timedelta(days=14)
-TERMINAL: set[LeaseState] = {LeaseState.EXPIRED, LeaseState.RELEASED}
 
 
 # Lease represents a time-bound allocation of a resource slot.
@@ -166,8 +165,7 @@ class Lease:
             raise ValueError("Cannot activate a terminal lease")
         if now >= self.expires_at:
             if self.should_expire(now):
-                pytest.raises(ValueError, lambda: self.expire(now))
-            raise ValueError("Cannot activate an expired lease")
+                raise ValueError("Cannot activate an expired lease")
         self.state = LeaseState.ACTIVE
         self.updated_at = now
 

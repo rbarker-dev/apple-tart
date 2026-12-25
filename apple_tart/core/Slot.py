@@ -56,15 +56,18 @@ class Slot:
         """
         self.state = SlotState.AVAILABLE
 
-    def confirm_deleted(self) -> None:
+    def confirm_deleted(self, token: int) -> None:
         """
         Confirms the slot's VM has been deleted and sets its state to AVAILABLE.
 
         Args:
-            None
+            token: The fencing token associated with the slot.
 
         Returns:
             None
         """
-        # TODO: Implement logic to confirm the deletion of this slots VM
-        self.free()
+        # TODO: Real logic to confirm deletion of VM.
+        if self.token == token:
+            self.free()
+        else:
+            raise ValueError("Token mismatch: cannot confirm deletion")

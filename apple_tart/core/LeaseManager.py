@@ -7,7 +7,7 @@ from apple_tart.core.Host import Host
 from apple_tart.core.IDs import IdGen, LeaseID
 from apple_tart.core.Lease import Lease
 from apple_tart.core.LeaseRequest import LeaseRequest
-from apple_tart.core.LeaseState import LeaseState
+from apple_tart.core.LeaseState import TERMINAL, LeaseState
 from apple_tart.core.SlotData import SlotState
 
 
@@ -19,23 +19,27 @@ class LeaseManager:
         self.hosts = hosts
         self.clock = clock
         self.ttl = ttl
-        self.idemp_keys: list[str] = []
+        # idemp_keys is a map of utf-8 hex encoded idempotency keys to LeaseID
+        self.idemp_keys: dict[str, LeaseID] = {}
         self._id_gen = ids
 
-    def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
-        # Check the idempotency key to prevent duplicate lease acquisitions
-        if idempotency_key in self.idemp_keys:
-            # Return the existing lease associated with this idempotency key
-            for lease in self._leases.values():
-                if lease.idempotency_key == idempotency_key:
-                    return lease
+    def hash_idempotency_key(self, idempotency_key: str) -> str:
+        import hashlib
 
-        # If the idempotency key is new, proceed to acquire a new lease
-        self.idemp_keys.append(idempotency_key)
+        return hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
+
+    def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
+        idemp_key_hash = self.hash_idempotency_key(idempotency_key)
+        # Check the idempotency key to prevent duplicate lease acquisitions
+        if idemp_key_hash in self.idemp_keys.keys():
+            lease_id = self.idemp_keys[idemp_key_hash]
+            lease = self._leases[lease_id]
+            return lease
 
         # Grab an ID
         id = self._id_gen.lease_id()
         self.ids.append(id)
+        self.idemp_keys[idemp_key_hash] = id
 
         # Reserve the slot in the host
         host_slots = request.host.slots
@@ -45,6 +49,7 @@ class LeaseManager:
             if slot.state is SlotState.AVAILABLE:
                 slot.state = SlotState.OCCUPIED
                 slot_idx = host_slots.index(slot)
+                slot.increment_token()
                 token = slot.token
                 break
             else:
@@ -98,13 +103,35 @@ class LeaseManager:
         now = self.clock.now()
         expired_leases = []
         for lease in self.leases.values():
-            if lease.expires_at <= now and lease.state not in LeaseState.EXPIRED:
+            if lease.expires_at <= now and lease.state not in TERMINAL:
                 self.release(lease.id)
                 expired_leases.append(lease)
         return expired_leases
 
-    def confirm_deleted(self, slot_id: str, token: int) -> None:
-        pass
+    def confirm_deleted(self, lease: Lease) -> None:
+        """
+        Confirm that a slot has been deleted by matching the slot ID and token.
+
+        Summary:
+            Find the lease corresponding to the slotID and token
+            if it is in TEARDOWN, mark it as available.
+        Args:
+            lease: The lease object corresponding to the slot to confirm deletion for.
+
+        Raises:
+            ValueError: If no matching lease is found for the given slot ID and token.
+        """
+        if lease not in self.leases.values():
+            raise ValueError("Lease not found")
+        host: Host = self.hosts[lease.host_id]
+        slot = host.slots[lease.slot_id]
+        if slot.state == SlotState.TEARDOWN:
+            try:
+                slot.confirm_deleted(lease.token)
+            except ValueError as e:
+                raise ValueError(f"Failed to confirm deletion: {e}") from e
+        else:
+            raise ValueError("Slot is not in TEARDOWN state")
 
     #### Properties
     @property
