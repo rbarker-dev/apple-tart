@@ -89,7 +89,7 @@ def test_leaseManager_acquires_lease() -> None:
 
     # Check assertions for the acquired lease
     assert lease is not None
-    assert lease.slot_id == lease_manager.hosts[0].slots[0].slot_id
+    assert lease.slot_id == 0  # the first slot's idndex
     assert lease.expires_at == lease_manager.clock.now() + timedelta(hours=1)
     assert lease.created_at == lease_manager.clock.now()
     assert lease.updated_at == lease_manager.clock.now()
@@ -118,7 +118,7 @@ def test_leaseManager_picks_available_slot() -> None:
     request1 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
     lease1 = lease_manager.acquire(request=request1, idempotency_key="first_lease")
     assert lease1 is not None
-    assert lease1.slot_id == lease_manager.hosts[0].slots[0].slot_id
+    assert lease1.slot_id == 0  # the first slot's idx
     assert lease1.state is LeaseState.ACTIVE
     assert lease_manager.hosts[0].slots[0].state is not SlotState.AVAILABLE
     assert lease_manager.hosts[0].slots[1].state is SlotState.AVAILABLE
@@ -129,7 +129,7 @@ def test_leaseManager_picks_available_slot() -> None:
 
     # Check that the lease is assigned to the second slot
     assert lease2 is not None
-    assert lease2.slot_id == lease_manager.hosts[0].slots[1].slot_id
+    assert lease2.slot_id == 1  # the second slot's index
     assert lease2.state is LeaseState.ACTIVE
     assert lease_manager.hosts[0].slots[1].state is not SlotState.AVAILABLE
     assert lease_manager.hosts[0].slots[0].state is not SlotState.AVAILABLE
@@ -186,3 +186,55 @@ def test_leaseManager_idempotency_key_prevents_duplicate_acquisition() -> None:
 
     # Verify that the same lease is returned
     assert lease1 is lease2
+
+
+def test_leaseManager_releases_slot_on_release() -> None:
+    """
+    LeaseManager should mark the slot as TEARDOWN when a lease is released.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    lease_manager = configure_lease_manager("test_host")
+
+    request = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    lease = lease_manager.acquire(request=request, idempotency_key="unique_key")
+    lease_manager.clock.advance(timedelta(minutes=30))
+
+    # Release the lease
+    lease_manager.release(lease_id=lease.id)
+
+    # Verify that the slot is marked as TEARDOWN
+    assert lease_manager.hosts[0].slots[lease.slot_id].state is SlotState.TEARDOWN
+    assert lease.state is LeaseState.RELEASED
+
+
+def test_leaseManager_expires_due_leases() -> None:
+    """
+    LeaseManager should expire leases that are due.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    lease_manager = configure_lease_manager("test_host")
+
+    request = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(minutes=1))
+    lease = lease_manager.acquire(request=request, idempotency_key="unique_key")
+
+    # Advance the clock beyond the lease TTL
+    lease_manager.clock.advance(timedelta(minutes=2))
+
+    # Expire due leases
+    expired_leases = lease_manager.expire_due()
+
+    # Verify that the lease is expired
+    assert lease in expired_leases
+    assert lease.state is LeaseState.EXPIRED
+    assert lease_manager.hosts[0].slots[lease.slot_id].state is SlotState.TEARDOWN
+    assert lease.state is LeaseState.EXPIRED

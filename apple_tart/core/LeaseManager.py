@@ -39,17 +39,17 @@ class LeaseManager:
 
         # Reserve the slot in the host
         host_slots = request.host.slots
-        slot_id: str = ""
+        slot_idx: int = -1
         token: int = 0
         for slot in host_slots:
             if slot.state is SlotState.AVAILABLE:
                 slot.state = SlotState.OCCUPIED
-                slot_id = slot.slot_id
+                slot_idx = host_slots.index(slot)
                 token = slot.token
                 break
             else:
                 print(f"Slot {slot.slot_id} is not available for reservation")
-        if slot_id == "":
+        if slot_idx == -1:
             raise ValueError("No available slots found")
 
         # check the ttl from the request, if it is negative,
@@ -57,10 +57,13 @@ class LeaseManager:
         if request.ttl.total_seconds() < 0:
             request.ttl = self.ttl
 
+        host_idx = self.hosts.index(request.host)
+
         # Create the lease
         lease = Lease.grant(
             id=id,
-            slot_id=slot_id,
+            host_id=host_idx,
+            slot_id=slot_idx,
             token=token,
             idempotency_key=idempotency_key,
             state=LeaseState.ACTIVE,
@@ -79,22 +82,26 @@ class LeaseManager:
         lease.renew(now=self.clock.now(), ttl=ttl)
         return lease
 
-    def release(self, lease_id: LeaseID) -> Lease:
+    def release(self, lease_id: LeaseID, expired: bool = False) -> Lease:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease = self.leases[lease_id]
-        lease.release(self.clock.now())
+        if expired:
+            lease.expire(self.clock.now())
+        else:
+            lease.release(self.clock.now())
+        # Mark the slot as TEARDOWN in the host
+        self.hosts[lease.host_id].slots[lease.slot_id].state = SlotState.TEARDOWN
         return lease
 
     def expire_due(self) -> list[Lease]:
         now = self.clock.now()
         expired_leases = []
-        for lease in self._leases.values():
+        for lease in self.leases.values():
             if lease.expires_at <= now and lease.state not in LeaseState.EXPIRED:
-                lease.release(now)
+                self.release(lease.id)
                 expired_leases.append(lease)
         return expired_leases
-        return []
 
     def confirm_deleted(self, slot_id: str, token: int) -> None:
         pass

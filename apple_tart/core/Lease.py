@@ -14,6 +14,7 @@ TERMINAL: set[LeaseState] = {LeaseState.EXPIRED, LeaseState.RELEASED}
 @dataclass
 class Lease:
     id: str
+    host_id: str
     slot_id: str
     token: int
     idempotency_key: str
@@ -28,7 +29,8 @@ class Lease:
         cls,
         *,
         id: LeaseID,
-        slot_id: str,
+        host_id: int,
+        slot_id: int,
         token: int,
         idempotency_key: str,
         state: LeaseState,
@@ -40,6 +42,7 @@ class Lease:
 
         Args:
             id: LeaseID of the lease.
+            host_id: ID of the host.
             slot_id: ID of the resource slot.
             token: Token associated with the lease.
             idempotency_key: Idempotency key for the lease.
@@ -63,6 +66,7 @@ class Lease:
 
         return cls(
             id=id,
+            host_id=host_id,
             slot_id=slot_id,
             token=token,
             idempotency_key=idempotency_key,

@@ -7,7 +7,7 @@ class SlotState(StrEnum):
     OCCUPIED = "occupied"  # Slot is currently in use
     MAINTENANCE = "maintenance"  # Slot is under maintenance
     RESERVED = "reserved"  # Slot is reserved for future use
-    TEAR_DOWN = "tear_down"  # Slot is being torn down
+    TEARDOWN = "tear_down"  # Slot is being torn down
 
 
 class SlotID(Enum):
