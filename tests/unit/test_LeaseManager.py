@@ -163,3 +163,26 @@ def test_leaseManager_raises_when_no_slots_available() -> None:
         lease_manager.acquire(request=request3, idempotency_key="third_lease")
     except ValueError as e:
         assert "No available slots found" in str(e)
+
+
+def test_leaseManager_idempotency_key_prevents_duplicate_acquisition() -> None:
+    """
+    LeaseManager should return existing lease when the same idempotency key is used.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    lease_manager = configure_lease_manager("test_host")
+
+    # Acquire a lease with a specific idempotency key
+    request = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    lease1 = lease_manager.acquire(request=request, idempotency_key="unique_key")
+
+    # Attempt to acquire another lease with the same idempotency key
+    lease2 = lease_manager.acquire(request=request, idempotency_key="unique_key")
+
+    # Verify that the same lease is returned
+    assert lease1 is lease2
