@@ -8,6 +8,7 @@ from apple_tart.core.IDs import IdGen, LeaseID
 from apple_tart.core.Lease import Lease
 from apple_tart.core.LeaseRequest import LeaseRequest
 from apple_tart.core.LeaseState import LeaseState
+from apple_tart.core.SlotData import SlotState
 
 
 class LeaseManager:
@@ -36,8 +37,8 @@ class LeaseManager:
         slot_id: str = ""
         token: int = 0
         for slot in host_slots:
-            if slot.is_available:
-                slot.is_occupied = True
+            if slot.state is SlotState.AVAILABLE:
+                slot.state = SlotState.OCCUPIED
                 slot_id = slot.slot_id
                 token = slot.token
                 break

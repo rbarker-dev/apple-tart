@@ -1,17 +1,36 @@
 # Slot is a class representing a virtual slot in the system
 # Each host has exactly TWO slots.
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Self
 
-from apple_tart.core.SlotData import SlotID, SlotState
+from apple_tart.core.SlotData import SlotState
 
 
 @dataclass
 class Slot:
-    def __init__(self, slot_id: SlotID, state: SlotState, host_id: str):
-        self.slot_id = f"{host_id}_{slot_id.value}"
-        self.state = state
-        self.host_id = host_id
-        self.token = 0
+    slot_id: str
+    state: SlotState
+    host_id: str
+    token: int = field(default=0)
+
+    @classmethod
+    def assign(cls, *, host_id: str, slot_id: str) -> Self:
+        """
+        Assigns the slot to a specific host and slot ID.
+
+        Args:
+            host_id (str): The ID of the host.
+            slot_id (str): The ID of the slot.
+
+        Returns:
+            Self
+        """
+        slot = cls(
+            slot_id=f"{host_id}_{slot_id}", state=SlotState.AVAILABLE, host_id=host_id
+        )
+
+        slot.increment_token()
+        return slot
 
     def increment_token(self) -> None:
         """
