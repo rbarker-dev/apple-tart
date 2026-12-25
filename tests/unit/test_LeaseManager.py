@@ -1,13 +1,17 @@
 ### Unit tests for LeaseManager class
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from apple_tart.core.Clock import Clock, FakeClock
 from apple_tart.core.Host import Host
 from apple_tart.core.IDs import IdGen, SequentialIdGen
+from apple_tart.core.LeaseManager import LeaseManager
+from apple_tart.core.LeaseRequest import LeaseRequest
+from apple_tart.core.LeaseState import LeaseState
+from apple_tart.core.SlotData import SlotState
 
 
-def configure_host_and_clock(host_name: str) -> tuple[Host, Clock, IdGen]:
+def configure_host_and_clock(host_name: str) -> tuple[Host, Clock, IdGen, timedelta]:
     """
     Configures and returns a Host and a FakeClock instance for testing.
 
@@ -15,10 +19,117 @@ def configure_host_and_clock(host_name: str) -> tuple[Host, Clock, IdGen]:
         host_name (str): The name of the host to create.
 
     Returns:
-        tuple[Host, Clock, IdGen]: A tuple containing the created Host,
-        FakeClock, and IdGen instances.
+        tuple[Host, Clock, IdGen, timedelta]: A tuple containing the created Host,
+        FakeClock, IdGen instances, and the TTL.
     """
     host = Host(name=host_name)
     clock = FakeClock(initial_time=datetime.fromisoformat("2027-01-01T00:00:00"))
     seq_id_gen = SequentialIdGen()
-    return host, clock, seq_id_gen
+    ttl = timedelta(minutes=5)
+    return host, clock, seq_id_gen, ttl
+
+
+def configure_lease_manager(host_name: str) -> LeaseManager:
+    """
+    Configures and returns a LeaseManager instance for testing.
+
+    Args:
+        host_name (str): The name of the host to create.
+
+    Returns:
+        LeaseManager: The configured LeaseManager instance.
+    """
+    host, clock, id_gen, ttl = configure_host_and_clock(host_name)
+    return LeaseManager(hosts=[host], clock=clock, ids=id_gen, ttl=ttl)
+
+
+def test_initialize_leaseManager() -> None:
+    """
+    Tests the initialization of the LeaseManager class.
+
+    Summary:
+      Ensures that the LeaseManager can be created with a host, clock, and ID generator.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    host, clock, id_gen, ttl = configure_host_and_clock("initial_host")
+    lease_manager = LeaseManager(hosts=[host], clock=clock, ids=id_gen, ttl=ttl)
+    assert lease_manager is not None
+    assert lease_manager.hosts[0] == host
+    assert lease_manager.clock == clock
+    assert lease_manager.id_gen == id_gen
+    assert lease_manager.ttl == ttl
+
+
+def test_leaseManager_acquires_lease() -> None:
+    """
+    Tests that the LeaseManager can acquire a lease for a host's slot.
+
+    Summary:
+      Ensures that the LeaseManager correctly acquires a lease and assigns it to a slot.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    lease_manager = configure_lease_manager("test_host")
+
+    # Configure the request with host and non-default request TTL.
+    request = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    idemp_key = "test_leastManager_acquires"
+
+    # generate the lease using the lease manager
+    lease = lease_manager.acquire(request=request, idempotency_key=idemp_key)
+
+    # Check assertions for the acquired lease
+    assert lease is not None
+    assert lease.slot_id == lease_manager.hosts[0].slots[0].slot_id
+    assert lease.expires_at == lease_manager.clock.now() + timedelta(hours=1)
+    assert lease.created_at == lease_manager.clock.now()
+    assert lease.updated_at == lease_manager.clock.now()
+    assert lease.state is LeaseState.ACTIVE
+    assert lease.idempotency_key == idemp_key
+    assert lease.id == "at_1=="
+
+
+def test_leaseManager_picks_available_slot() -> None:
+    """
+    Tests that the LeaseManager picks an available slot for a lease request.
+
+    Summary:
+      Ensures that the LeaseManager assigns the lease to an available slot
+      rather than an occupied one.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    lease_manager = configure_lease_manager("test_host")
+
+    # Acquire a lease for the first slot to mark it as occupied
+    request1 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    lease1 = lease_manager.acquire(request=request1, idempotency_key="first_lease")
+    assert lease1 is not None
+    assert lease1.slot_id == lease_manager.hosts[0].slots[0].slot_id
+    assert lease1.state is LeaseState.ACTIVE
+    assert lease_manager.hosts[0].slots[0].state is not SlotState.AVAILABLE
+    assert lease_manager.hosts[0].slots[1].state is SlotState.AVAILABLE
+
+    # Acquire a lease for the next available slot
+    request2 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    lease2 = lease_manager.acquire(request=request2, idempotency_key="second_lease")
+
+    # Check that the lease is assigned to the second slot
+    assert lease2 is not None
+    assert lease2.slot_id == lease_manager.hosts[0].slots[1].slot_id
+    assert lease2.state is LeaseState.ACTIVE
+    assert lease_manager.hosts[0].slots[1].state is not SlotState.AVAILABLE
+    assert lease_manager.hosts[0].slots[0].state is not SlotState.AVAILABLE

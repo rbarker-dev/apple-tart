@@ -52,6 +52,11 @@ class LeaseManager:
         if slot_id == "":
             raise ValueError("No available slots found")
 
+        # check the ttl from the request, if it is negative,
+        # use the manager's default ttl
+        if request.ttl.total_seconds() < 0:
+            request.ttl = self.ttl
+
         # Create the lease
         lease = Lease.grant(
             id=id,
@@ -60,7 +65,7 @@ class LeaseManager:
             idempotency_key=idempotency_key,
             state=LeaseState.ACTIVE,
             create_time=self.clock.now(),
-            ttl=self.ttl,
+            ttl=request.ttl if request.ttl is not None else self.ttl,
         )
 
         # Store the lease in the manager's lease dictionary
@@ -131,3 +136,7 @@ class LeaseManager:
         if lease_id in self._leases:
             raise ValueError("Lease ID already exists")
         self._leases[lease_id] = lease
+
+    @property
+    def id_gen(self) -> IdGen:
+        return self._id_gen

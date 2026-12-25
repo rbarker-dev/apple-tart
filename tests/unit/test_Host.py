@@ -38,3 +38,18 @@ def test_host_id_is_immutable() -> None:
     except AttributeError as e:
         assert "Host ID cannot be modified after initialization." in str(e)
     assert host.id == original_id
+
+
+def test_host_slots_is_tuple() -> None:
+    """
+    Verifies that the Host's slots attribute is a tuple containing the expected slots.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    host: Host = Host(name="test_host")
+    assert isinstance(host.slots, tuple)
+    assert host.slots == (host.slots[0], host.slots[1])
