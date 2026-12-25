@@ -38,8 +38,6 @@ class LeaseManager:
 
         # Grab an ID
         id = self._id_gen.lease_id()
-        self.ids.append(id)
-        self.idemp_keys[idemp_key_hash] = id
 
         # Reserve the slot in the host
         host_slots = request.host.slots
@@ -78,6 +76,8 @@ class LeaseManager:
 
         # Store the lease in the manager's lease dictionary
         self.leases[id] = lease
+        self.ids.append(id)
+        self.idemp_keys[idemp_key_hash] = id
         return lease
 
     def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
@@ -108,30 +108,28 @@ class LeaseManager:
                 expired_leases.append(lease)
         return expired_leases
 
-    def confirm_deleted(self, lease: Lease) -> None:
+    def confirm_deleted(self, slot_id: str, token: int) -> None:
         """
         Confirm that a slot has been deleted by matching the slot ID and token.
 
-        Summary:
-            Find the lease corresponding to the slotID and token
-            if it is in TEARDOWN, mark it as available.
         Args:
-            lease: The lease object corresponding to the slot to confirm deletion for.
+            slot_id (str): The ID of the slot to confirm deletion for.
+            token (int): The token associated with the lease for the slot.
 
         Raises:
-            ValueError: If no matching lease is found for the given slot ID and token.
+            ValueError: If no matching slot is found for the given slot ID and token.
         """
-        if lease not in self.leases.values():
-            raise ValueError("Lease not found")
-        host: Host = self.hosts[lease.host_id]
-        slot = host.slots[lease.slot_id]
-        if slot.state == SlotState.TEARDOWN:
-            try:
-                slot.confirm_deleted(lease.token)
-            except ValueError as e:
-                raise ValueError(f"Failed to confirm deletion: {e}") from e
-        else:
-            raise ValueError("Slot is not in TEARDOWN state")
+        # look up host and slot by slot_id
+        for host in self.hosts:
+            if slot_id in host.slot_map:
+                slot = host.slot_map[slot_id]
+                if slot.token == token:
+                    if slot.state == SlotState.TEARDOWN:
+                        slot.confirm_deleted(token)
+                        return
+                    else:
+                        raise ValueError("Slot is not in TEARDOWN state")
+        raise ValueError("No matching slot found for the given slot ID and token")
 
     #### Properties
     @property

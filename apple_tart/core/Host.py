@@ -20,6 +20,11 @@ class Host:
             Slot.assign(host_id=self.id, slot_id=str(SlotID.SLOT_2.value)),
         )
 
+        self.slot_map: dict[str, Slot] = {
+            self.slots[0].slot_id: self.slots[0],
+            self.slots[1].slot_id: self.slots[1],
+        }
+
     @property
     def id(self) -> str:
         return self._id
