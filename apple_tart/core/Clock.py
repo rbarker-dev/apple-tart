@@ -5,7 +5,6 @@ from typing import Protocol
 # the Clock protocol defines an interface for obtaining current time
 class Clock(Protocol):
     def now(self) -> datetime: ...
-    def advance(self, delta: timedelta) -> None: ...
 
 
 # class SystemClock implements the Clock protocol using the system time
@@ -18,18 +17,6 @@ class SystemClock(Clock):
             datetime: The current system time.
         """
         return datetime.now()
-
-    def advance(self, delta: timedelta) -> None:
-        """
-        For SystemClock, advancing time is not supported and has no effect.
-
-        Args:
-            delta: The time delta to advance, which will be ignored.
-
-        Returns:
-            datetime: The current system time.
-        """
-        _ = delta
 
 
 # FakeClock implements the Clock protocol using manually controlled time
