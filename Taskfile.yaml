@@ -26,6 +26,13 @@ tasks:
       - uv run --locked ruff check --output-format=github .
       - uv run --locked ruff format --check .
 
+  lint:fix:
+    desc: "Fix linting issues"
+    deps:
+      - setup
+    cmds:
+      - uv run --locked ruff format .
+
   typecheck:
     desc: "Run type checking"
     deps:
