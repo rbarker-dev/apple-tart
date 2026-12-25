@@ -93,12 +93,22 @@ class Lease:
                         the maximum allowed expiration date.
         """
 
+        # Ensure the TTL is positive and does not exceed the maximum allowed value
         if ttl > MAX_TTL or ttl <= timedelta(0):
             raise ValueError("TTL exceeds maximum allowed value or is non-positive")
+
+        # Ensure that the new expiration does not exceed the
+        # maximum allowed expiration date
         if self.expires_at + ttl > self.max_expires_date:
             raise ValueError(
                 f"TTL exceeds maximum allowed value: {self.max_expires_date}"
             )
+
+        # Ensure that the lease is not in a terminal state before renewing
+        if self.get_state() in TERMINAL:
+            raise ValueError("Cannot renew a terminal lease")
+
+        # Update the expiration and updated timestamps for the lease
         self.expires_at = self.expires_at + ttl
         self.updated_at = now
 

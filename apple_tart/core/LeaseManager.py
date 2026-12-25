@@ -101,11 +101,16 @@ class LeaseManager:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease: Lease = self.leases[lease_id]
+
         # Verify the token matches the slot's token
         host = self.hosts[lease.host_id]
         slot = host.slots[lease.slot_id]
+
+        # Verify that the slot's token matches the lease's token before renewing
         if slot.token != lease.token:
             raise ValueError("Invalid token for the slot")
+
+        # Renew the lease with the new TTL and current time
         lease.renew(now=self.clock.now(), ttl=ttl)
         return lease
 
