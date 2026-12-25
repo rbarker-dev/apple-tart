@@ -1,6 +1,7 @@
 ### Unit tests for LeaseManager class
-
 from datetime import datetime, timedelta
+
+import pytest
 
 from apple_tart.core.Clock import Clock, FakeClock
 from apple_tart.core.Host import Host
@@ -164,10 +165,10 @@ def test_leaseManager_raises_when_no_slots_available() -> None:
 
     # Attempt to acquire a lease when no slots are available
     request3 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
-    try:
-        lease_manager.acquire(request=request3, idempotency_key="third_lease")
-    except ValueError as e:
-        assert "No available slots found" in str(e)
+    pytest.raises(
+        ValueError,
+        lambda: lease_manager.acquire(request=request3, idempotency_key="third_lease"),
+    )
 
 
 def test_leaseManager_idempotency_key_prevents_duplicate_acquisition() -> None:

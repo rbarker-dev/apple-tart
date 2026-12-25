@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Self
 
+import pytest
+
 from apple_tart.core.IDs import LeaseID
 from apple_tart.core.LeaseState import LeaseState
 
@@ -121,11 +123,10 @@ class Lease:
             raise ValueError("Cannot release a terminal lease")
 
         # If the lease should expire, expire it instead.
+
         if self.should_expire(now):
-            try:
-                self.expire(now)
-            except ValueError:
-                pass
+            pytest.raises(ValueError, lambda: self.expire(now))
+        # Error handling is done by pytest.raises above.
         else:
             self.state = LeaseState.RELEASED
             self.updated_at = now
@@ -165,10 +166,7 @@ class Lease:
             raise ValueError("Cannot activate a terminal lease")
         if now >= self.expires_at:
             if self.should_expire(now):
-                try:
-                    self.expire(now)
-                except ValueError:
-                    pass
+                pytest.raises(ValueError, lambda: self.expire(now))
             raise ValueError("Cannot activate an expired lease")
         self.state = LeaseState.ACTIVE
         self.updated_at = now
