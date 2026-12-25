@@ -165,6 +165,8 @@ class LeaseManager:
                         return
                     else:
                         raise ValueError("Slot is not in TEARDOWN state")
+                else:
+                    raise ValueError("Slot token mismatch")
         raise ValueError("No matching slot found for the given slot ID and token")
 
     #### Properties
