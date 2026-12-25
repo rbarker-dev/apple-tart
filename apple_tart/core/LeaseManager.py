@@ -20,21 +20,38 @@ class LeaseManager:
         self.clock = clock
         self.ttl = ttl
         # idemp_keys is a map of utf-8 hex encoded idempotency keys to LeaseID
-        self.idemp_keys: dict[str, LeaseID] = {}
+        self.idemp_keys: dict[str, tuple[str, LeaseID]] = {}
         self._id_gen = ids
 
-    def hash_idempotency_key(self, idempotency_key: str) -> str:
-        import hashlib
-
-        return hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
-
     def acquire(self, request: LeaseRequest, idempotency_key: str) -> Lease:
-        idemp_key_hash = self.hash_idempotency_key(idempotency_key)
+        """
+        Acquire a lease for the given request, using the provided idempotency key.
+
+        Summary:
+        This method attempts to acquire a lease for the specified request.
+        If an idempotency key is provided and has been used before with the same
+        request fingerprint, the existing lease is returned. Otherwise, a new
+        lease is created, the corresponding slot is reserved, and the lease is
+        stored in the manager's internal structures.
+
+        Args:
+            request (LeaseRequest): The lease request containing host and TTL
+            information.
+            idempotency_key (str): The idempotency key to ensure idempotent lease
+            acquisition.
+
+        Returns:
+            Lease: The acquired lease object.
+        """
+        # grab the fingerprint
+        fingerprint: str = f"{request.host.id}|{request.ttl.total_seconds()}"
+
         # Check the idempotency key to prevent duplicate lease acquisitions
-        if idemp_key_hash in self.idemp_keys.keys():
-            lease_id = self.idemp_keys[idemp_key_hash]
-            lease = self._leases[lease_id]
-            return lease
+        if idempotency_key in self.idemp_keys.keys():
+            fp, lease_id = self.idemp_keys[idempotency_key]
+            if fp != fingerprint:
+                raise ValueError("Idempotency key fingerprint mismatch")
+            return self.leases[lease_id]
 
         # Grab an ID
         id = self._id_gen.lease_id()
@@ -77,13 +94,18 @@ class LeaseManager:
         # Store the lease in the manager's lease dictionary
         self.leases[id] = lease
         self.ids.append(id)
-        self.idemp_keys[idemp_key_hash] = id
+        self.idemp_keys[idempotency_key] = (fingerprint, id)
         return lease
 
     def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease: Lease = self.leases[lease_id]
+        # Verify the token matches the slot's token
+        host = self.hosts[lease.host_id]
+        slot = host.slots[lease.slot_id]
+        if slot.token != lease.token:
+            raise ValueError("Invalid token for the slot")
         lease.renew(now=self.clock.now(), ttl=ttl)
         return lease
 
@@ -91,10 +113,19 @@ class LeaseManager:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease = self.leases[lease_id]
+
+        # host and slot corresponding to the lease
+        host = self.hosts[lease.host_id]
+        slot = host.slots[lease.slot_id]
+        if slot.token != lease.token:
+            raise ValueError("Invalid token for the slot")
+
+        # Check if the lease is expired or being released normally
         if expired:
             lease.expire(self.clock.now())
         else:
             lease.release(self.clock.now())
+
         # Mark the slot as TEARDOWN in the host
         self.hosts[lease.host_id].slots[lease.slot_id].state = SlotState.TEARDOWN
         return lease
