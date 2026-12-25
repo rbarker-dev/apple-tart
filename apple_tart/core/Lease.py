@@ -13,9 +13,9 @@ TERMINAL: set[LeaseState] = {LeaseState.EXPIRED, LeaseState.RELEASED}
 # Lease represents a time-bound allocation of a resource slot.
 @dataclass
 class Lease:
-    id: str
-    host_id: str
-    slot_id: str
+    id: LeaseID
+    host_id: int
+    slot_id: int
     token: int
     idempotency_key: str
     state: LeaseState

@@ -41,7 +41,7 @@ def test_lease_initializes() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_initializes"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_initialization",
         state=LeaseState.RESERVED,
@@ -69,7 +69,7 @@ def test_lease_releases() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_releases"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_release",
         state=LeaseState.RESERVED,
@@ -110,7 +110,7 @@ def test_lease_renews() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_renews"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_renew",
         state=LeaseState.RESERVED,
@@ -147,7 +147,7 @@ def test_lease_renew_exceeds_max_ttl_raises_error() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_renew_exceeds_max_ttl"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_renew_exceeds_max_ttl",
         state=LeaseState.RESERVED,
@@ -180,7 +180,7 @@ def test_lease_renew_non_positive_ttl_raises_error() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_renew_non_positive_ttl"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_renew_non_positive_ttl",
         state=LeaseState.RESERVED,
@@ -219,7 +219,7 @@ def test_lease_should_expire() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_should_expire"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_should_expire",
         state=LeaseState.RESERVED,
@@ -256,7 +256,7 @@ def test_lease_activates() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_activates"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_activates",
         state=LeaseState.RESERVED,
@@ -287,7 +287,7 @@ def test_lease_activation_fails_for_expired_lease() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_activation_fails_for_expired_lease"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_activation_fails_for_expired_lease",
         state=LeaseState.RESERVED,
@@ -320,7 +320,7 @@ def test_lease_get_state() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_get_state"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_get_state",
         state=LeaseState.RESERVED,
@@ -360,7 +360,7 @@ def test_lease_get_state() -> None:
     new_lease = Lease.grant(
         id=LeaseID("test_lease_get_state_new"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_get_state_new",
         state=LeaseState.RESERVED,
@@ -392,7 +392,7 @@ def test_lease_release_after_expiration_raises_value_error() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_release_after_expiration"),
         host_id=host_idx,  # the idx of the host to which the lease belongs in `hosts`
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_release_after_expiration",
         state=LeaseState.RESERVED,
@@ -462,7 +462,7 @@ def test_lease_expire_released_lease_raises_value_error() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_expire_released"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_expire_released",
         state=LeaseState.RESERVED,
@@ -498,7 +498,7 @@ def test_lease_activate_expired_lease_raises_value_error() -> None:
     lease = Lease.grant(
         id=LeaseID("test_lease_activate_expired"),
         host_id=host_idx,
-        slot_id=hosts[host_idx].slots[slot_idx].slot_id,
+        slot_id=slot_idx,
         token=hosts[host_idx].slots[slot_idx].token,
         idempotency_key="test_lease_activate_expired",
         state=LeaseState.RESERVED,
