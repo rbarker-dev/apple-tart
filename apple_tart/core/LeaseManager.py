@@ -1,6 +1,7 @@
 # LeaseManager handles the management (acquisition, release, expiration)
 # of leases for apple-tart resources.
 from datetime import timedelta
+from threading import Lock
 
 from apple_tart.core.Clock import Clock
 from apple_tart.core.Host import Host
@@ -19,6 +20,7 @@ class LeaseManager:
         self.hosts = hosts
         self.clock = clock
         self.ttl = ttl
+        self._lock = Lock()
         # idemp_keys is a map of utf-8 hex encoded idempotency keys to LeaseID
         self.idemp_keys: dict[str, tuple[str, LeaseID]] = {}
         self._id_gen = ids
@@ -65,17 +67,20 @@ class LeaseManager:
         host_slots = request.host.slots
         slot_idx: int = -1
         token: int = 0
-        for slot in host_slots:
-            if slot.state is SlotState.AVAILABLE:
-                slot.state = SlotState.OCCUPIED
-                slot_idx = host_slots.index(slot)
-                slot.increment_token()
-                token = slot.token
-                break
-            else:
-                print(f"Slot {slot.slot_id} is not available for reservation")
-        if slot_idx == -1:
-            raise ValueError("No available slots found")
+        with self._lock():
+            for slot in host_slots:
+                if slot.state is SlotState.AVAILABLE:
+                    slot.state = SlotState.OCCUPIED
+                    slot_idx = host_slots.index(slot)
+                    slot.increment_token()
+                    token = slot.token
+                    break
+                else:
+                    raise ValueError(
+                        f"Slot {slot.slot_id} is not available for reservation"
+                    )
+            if slot_idx == -1:
+                raise ValueError("No available slots found")
 
         host_idx = self.hosts.index(request.host)
 
@@ -98,51 +103,61 @@ class LeaseManager:
         return lease
 
     def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
-        if lease_id not in self.leases:
-            raise ValueError("Lease not found")
-        lease: Lease = self.leases[lease_id]
+        with self._lock():
+            if lease_id not in self.leases:
+                raise ValueError("Lease not found")
+            lease: Lease = self.leases[lease_id]
 
-        # Verify the token matches the slot's token
-        host = self.hosts[lease.host_id]
-        slot = host.slots[lease.slot_id]
+            # Verify the token matches the slot's token
+            host = self.hosts[lease.host_id]
+            slot = host.slots[lease.slot_id]
 
-        # Verify that the slot's token matches the lease's token before renewing
-        if slot.token != lease.token:
-            raise ValueError("Invalid token for the slot")
+            # Verify that the slot's token matches the lease's token before renewing
+            if slot.token != lease.token:
+                raise ValueError("Invalid token for the slot")
 
-        # Renew the lease with the new TTL and current time
-        lease.renew(now=self.clock.now(), ttl=ttl)
-        return lease
+            # Renew the lease with the new TTL and current time
+            lease.renew(now=self.clock.now(), ttl=ttl)
+            return lease
 
-    def release(self, lease_id: LeaseID, expired: bool = False) -> Lease:
+    def release(
+        self, lease_id: LeaseID, expired: bool = False, lock_held: bool = False
+    ) -> Lease:
         if lease_id not in self.leases:
             raise ValueError("Lease not found")
         lease = self.leases[lease_id]
 
-        # host and slot corresponding to the lease
-        host = self.hosts[lease.host_id]
-        slot = host.slots[lease.slot_id]
-        if slot.token != lease.token:
-            raise ValueError("Invalid token for the slot")
+        if not lock_held:
+            self._lock.acquire()
+        try:
+            # host and slot corresponding to the lease
+            host = self.hosts[lease.host_id]
+            slot = host.slots[lease.slot_id]
+            if slot.token != lease.token:
+                raise ValueError("Invalid token for the slot")
 
-        # Check if the lease is expired or being released normally
-        if expired:
-            lease.expire(self.clock.now())
-        else:
-            lease.release(self.clock.now())
+            # Check if the lease is expired or being released normally
+            if expired:
+                lease.expire(self.clock.now())
+            else:
+                lease.release(self.clock.now())
 
-        # Mark the slot as TEARDOWN in the host
-        self.hosts[lease.host_id].slots[lease.slot_id].state = SlotState.TEARDOWN
-        return lease
+            # Mark the slot as TEARDOWN in the host
+            self.hosts[lease.host_id].slots[lease.slot_id].state = SlotState.TEARDOWN
+            return lease
+        finally:
+            if not lock_held:
+                self._lock.release()
 
     def expire_due(self) -> list[Lease]:
         now = self.clock.now()
         expired_leases = []
-        for lease in self.leases.values():
-            if lease.expires_at <= now and lease.state not in TERMINAL:
-                self.release(lease.id)
-                expired_leases.append(lease)
-        return expired_leases
+        with self._lock:
+            for lease in self.leases.values():
+                if lease.expires_at <= now and lease.state not in TERMINAL:
+                    self.release(lease.id, expired=True, lock_held=True)
+                    expired_leases.append(lease)
+            return expired_leases
 
     def confirm_deleted(self, slot_id: str, token: int) -> None:
         """
@@ -156,18 +171,19 @@ class LeaseManager:
             ValueError: If no matching slot is found for the given slot ID and token.
         """
         # look up host and slot by slot_id
-        for host in self.hosts:
-            if slot_id in host.slot_map:
-                slot = host.slot_map[slot_id]
-                if slot.token == token:
-                    if slot.state == SlotState.TEARDOWN:
-                        slot.confirm_deleted(token)
-                        return
+        with self._lock:
+            for host in self.hosts:
+                if slot_id in host.slot_map:
+                    slot = host.slot_map[slot_id]
+                    if slot.token == token:
+                        if slot.state == SlotState.TEARDOWN:
+                            slot.confirm_deleted(token)
+                            return
+                        else:
+                            raise ValueError("Slot is not in TEARDOWN state")
                     else:
-                        raise ValueError("Slot is not in TEARDOWN state")
-                else:
-                    raise ValueError("Slot token mismatch")
-        raise ValueError("No matching slot found for the given slot ID and token")
+                        raise ValueError("Slot token mismatch")
+            raise ValueError("No matching slot found for the given slot ID and token")
 
     #### Properties
     @property
