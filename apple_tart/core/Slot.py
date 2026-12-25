@@ -29,7 +29,6 @@ class Slot:
             slot_id=f"{host_id}_{slot_id}", state=SlotState.AVAILABLE, host_id=host_id
         )
 
-        slot.increment_token()
         return slot
 
     def increment_token(self) -> None:
