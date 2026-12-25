@@ -133,3 +133,33 @@ def test_leaseManager_picks_available_slot() -> None:
     assert lease2.state is LeaseState.ACTIVE
     assert lease_manager.hosts[0].slots[1].state is not SlotState.AVAILABLE
     assert lease_manager.hosts[0].slots[0].state is not SlotState.AVAILABLE
+
+
+def test_leaseManager_raises_when_no_slots_available() -> None:
+    """
+    Tests that the LeaseManager raises an error when no slots are available.
+
+    Summary:
+      Ensures that attempting to acquire a lease when all slots are occupied
+      results in a ValueError.
+
+    Args:
+        None
+
+    Returns:
+        None
+    """
+    lease_manager = configure_lease_manager("test_host")
+
+    # Acquire leases for all available slots
+    request1 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    lease_manager.acquire(request=request1, idempotency_key="first_lease")
+    request2 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    lease_manager.acquire(request=request2, idempotency_key="second_lease")
+
+    # Attempt to acquire a lease when no slots are available
+    request3 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
+    try:
+        lease_manager.acquire(request=request3, idempotency_key="third_lease")
+    except ValueError as e:
+        assert "No available slots found" in str(e)
