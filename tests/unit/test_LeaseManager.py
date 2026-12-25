@@ -237,4 +237,3 @@ def test_leaseManager_expires_due_leases() -> None:
     assert lease in expired_leases
     assert lease.state is LeaseState.EXPIRED
     assert lease_manager.hosts[0].slots[lease.slot_id].state is SlotState.TEARDOWN
-    assert lease.state is LeaseState.EXPIRED
