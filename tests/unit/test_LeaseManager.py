@@ -43,6 +43,11 @@ def configure_lease_manager(host_name: str) -> LeaseManager:
     return LeaseManager(hosts=[host], clock=clock, ids=id_gen, ttl=ttl)
 
 
+def configure_lease_manager_with_clock(host_name: str, clock: Clock) -> LeaseManager:
+    host, _, id_gen, ttl = configure_host_and_clock(host_name)
+    return LeaseManager(hosts=[host], clock=clock, ids=id_gen, ttl=ttl)
+
+
 def test_initialize_leaseManager() -> None:
     """
     Tests the initialization of the LeaseManager class.
@@ -198,11 +203,11 @@ def test_leaseManager_releases_slot_on_release() -> None:
     Returns:
         None
     """
-    lease_manager = configure_lease_manager("test_host")
-
+    clock = FakeClock(initial_time=datetime.fromisoformat("2027-01-01T00:00:00"))
+    lease_manager = configure_lease_manager_with_clock("test_host", clock)
     request = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
     lease = lease_manager.acquire(request=request, idempotency_key="unique_key")
-    lease_manager.clock.advance(timedelta(minutes=30))
+    clock.advance(timedelta(minutes=30))
 
     # Release the lease
     lease_manager.release(lease_id=lease.id)
@@ -222,13 +227,14 @@ def test_leaseManager_expires_due_leases() -> None:
     Returns:
         None
     """
-    lease_manager = configure_lease_manager("test_host")
+    clock = FakeClock(initial_time=datetime.fromisoformat("2027-01-01T00:00:00"))
+    lease_manager = configure_lease_manager_with_clock("test_host", clock)
 
     request = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(minutes=1))
     lease = lease_manager.acquire(request=request, idempotency_key="unique_key")
 
     # Advance the clock beyond the lease TTL
-    lease_manager.clock.advance(timedelta(minutes=2))
+    clock.advance(timedelta(minutes=2))
 
     # Expire due leases
     expired_leases = lease_manager.expire_due()
