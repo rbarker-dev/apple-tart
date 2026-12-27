@@ -52,8 +52,7 @@ class LeaseManager:
         """
         # check the ttl from the request, if it is negative,
         # use the manager's default ttl
-        if request.ttl.total_seconds() < 0:
-            request.ttl = self.ttl
+        ttl = request.ttl if request.ttl.total_seconds() >= 0 else self.ttl
 
         # grab the fingerprint
         fingerprint: str = f"{request.host.id}|{request.ttl.total_seconds()}"
@@ -67,9 +66,6 @@ class LeaseManager:
                     raise LeaseManagerError("Idempotency key fingerprint mismatch")
                 return self.leases[lease_id]
 
-            # Grab an ID
-            id: LeaseID = self._id_gen.lease_id()
-
             # Reserve the slot in the host
             host_slots = request.host.slots
             slot_idx: int = -1
@@ -80,6 +76,9 @@ class LeaseManager:
                 raise LeaseManagerError(f"No available slots on host {request.host.id}")
             slot.state = SlotState.OCCUPIED
             slot.increment_token()
+
+            # Grab an ID
+            id: LeaseID = self._id_gen.lease_id()
 
             host_idx = self.hosts.index(request.host)
             slot_idx = host_slots.index(slot)
@@ -94,7 +93,7 @@ class LeaseManager:
                 idempotency_key=idempotency_key,
                 state=LeaseState.ACTIVE,
                 create_time=self.clock.now(),
-                ttl=request.ttl if request.ttl is not None else self.ttl,
+                ttl=ttl,
             )
 
             # Store the lease in the manager's lease dictionary
