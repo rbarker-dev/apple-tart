@@ -21,7 +21,7 @@ class LeaseManager:
         self.hosts = hosts
         self.clock = clock
         self.ttl = ttl
-        self._lock = Lock()
+        self._lock: Lock = Lock()
         # idemp_keys is a map of utf-8 hex encoded idempotency keys to LeaseID
         self.idemp_keys: dict[str, tuple[str, LeaseID]] = {}
         self._id_gen = ids
@@ -72,7 +72,7 @@ class LeaseManager:
         host_slots = request.host.slots
         slot_idx: int = -1
         token: int = 0
-        with self._lock():
+        with self._lock:
             for slot in host_slots:
                 if slot.state is SlotState.AVAILABLE:
                     slot.state = SlotState.OCCUPIED
@@ -108,7 +108,7 @@ class LeaseManager:
         return lease
 
     def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
-        with self._lock():
+        with self._lock:
             if lease_id not in self.leases:
                 raise LeaseManagerError("Lease not found")
             lease: Lease = self.leases[lease_id]
