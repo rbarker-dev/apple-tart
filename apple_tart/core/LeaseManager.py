@@ -58,36 +58,34 @@ class LeaseManager:
         # grab the fingerprint
         fingerprint: str = f"{request.host.id}|{request.ttl.total_seconds()}"
 
-        # Check the idempotency key to prevent duplicate lease acquisitions
-        if idempotency_key in self.idemp_keys.keys():
-            fp, lease_id = self.idemp_keys[idempotency_key]
-            if fp != fingerprint:
-                raise LeaseManagerError("Idempotency key fingerprint mismatch")
-            return self.leases[lease_id]
-
-        # Grab an ID
-        id: LeaseID | None = None
+        # Acquire the lock
         with self._lock:
-            id = self._id_gen.lease_id()
+            # Check the idempotency key to prevent duplicate lease acquisitions
+            if idempotency_key in self.idemp_keys.keys():
+                fp, lease_id = self.idemp_keys[idempotency_key]
+                if fp != fingerprint:
+                    raise LeaseManagerError("Idempotency key fingerprint mismatch")
+                return self.leases[lease_id]
 
-        # Reserve the slot in the host
-        host_slots = request.host.slots
-        slot_idx: int = -1
-        token: int = 0
-        with self._lock:
+            # Grab an ID
+            id: LeaseID = self._id_gen.lease_id()
+
+            # Reserve the slot in the host
+            host_slots = request.host.slots
+            slot_idx: int = -1
+            token: int = 0
+
             slot = next((s for s in host_slots if s.state is SlotState.AVAILABLE), None)
             if slot is None:
                 raise LeaseManagerError(f"No available slots on host {request.host.id}")
             slot.state = SlotState.OCCUPIED
             slot.increment_token()
 
-        host_idx = self.hosts.index(request.host)
-        slot_idx = host_slots.index(slot)
-        token = slot.token
+            host_idx = self.hosts.index(request.host)
+            slot_idx = host_slots.index(slot)
+            token = slot.token
 
-        # Create the lease
-        lease: Lease | None = None
-        with self._lock:
+            # Create the lease
             lease = Lease.grant(
                 id=id,
                 host_id=host_idx,
@@ -103,7 +101,7 @@ class LeaseManager:
             self.leases[id] = lease
             self.ids.append(id)
             self.idemp_keys[idempotency_key] = (fingerprint, id)
-        return lease
+            return lease
 
     def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
         with self._lock:
