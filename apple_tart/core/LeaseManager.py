@@ -66,7 +66,9 @@ class LeaseManager:
             return self.leases[lease_id]
 
         # Grab an ID
-        id = self._id_gen.lease_id()
+        id: LeaseID | None = None
+        with self._lock:
+            id = self._id_gen.lease_id()
 
         # Reserve the slot in the host
         host_slots = request.host.slots
@@ -84,21 +86,23 @@ class LeaseManager:
         token = slot.token
 
         # Create the lease
-        lease = Lease.grant(
-            id=id,
-            host_id=host_idx,
-            slot_id=slot_idx,
-            token=token,
-            idempotency_key=idempotency_key,
-            state=LeaseState.ACTIVE,
-            create_time=self.clock.now(),
-            ttl=request.ttl if request.ttl is not None else self.ttl,
-        )
+        lease: Lease | None = None
+        with self._lock:
+            lease = Lease.grant(
+                id=id,
+                host_id=host_idx,
+                slot_id=slot_idx,
+                token=token,
+                idempotency_key=idempotency_key,
+                state=LeaseState.ACTIVE,
+                create_time=self.clock.now(),
+                ttl=request.ttl if request.ttl is not None else self.ttl,
+            )
 
-        # Store the lease in the manager's lease dictionary
-        self.leases[id] = lease
-        self.ids.append(id)
-        self.idemp_keys[idempotency_key] = (fingerprint, id)
+            # Store the lease in the manager's lease dictionary
+            self.leases[id] = lease
+            self.ids.append(id)
+            self.idemp_keys[idempotency_key] = (fingerprint, id)
         return lease
 
     def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
