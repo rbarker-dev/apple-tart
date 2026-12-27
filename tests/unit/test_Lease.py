@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from apple_tart.core.Clock import FakeClock
+from apple_tart.core.errors import LeaseError
 from apple_tart.core.Host import Host
 from apple_tart.core.IDs import LeaseID
 from apple_tart.core.Lease import Lease
@@ -133,7 +134,7 @@ def test_lease_renews() -> None:
 
 def test_lease_renew_exceeds_max_ttl_raises_error() -> None:
     """
-    A renewal with a TTL that exceeds the max allowed value raises a ValueError.
+    A renewal with a TTL that exceeds the max allowed value raises a LeaseError.
 
     Args:
         None
@@ -159,13 +160,13 @@ def test_lease_renew_exceeds_max_ttl_raises_error() -> None:
 
     clock.advance(timedelta(minutes=2))
     pytest.raises(
-        ValueError, lambda: lease.renew(now=clock.now(), ttl=timedelta(days=15))
+        LeaseError, lambda: lease.renew(now=clock.now(), ttl=timedelta(days=15))
     )
 
 
 def test_lease_renew_non_positive_ttl_raises_error() -> None:
     """
-    A renewal with a non-positive TTL raises a ValueError.
+    A renewal with a non-positive TTL raises a LeaseError.
 
     Args:
         None
@@ -192,12 +193,12 @@ def test_lease_renew_non_positive_ttl_raises_error() -> None:
     clock.advance(timedelta(minutes=2))
     # verify renewal with negative TTL raises error
     pytest.raises(
-        ValueError, lambda: lease.renew(now=clock.now(), ttl=timedelta(minutes=-1))
+        LeaseError, lambda: lease.renew(now=clock.now(), ttl=timedelta(minutes=-1))
     )
 
     # verify renewal with zero TTL raises error
     pytest.raises(
-        ValueError, lambda: lease.renew(now=clock.now(), ttl=timedelta(minutes=0))
+        LeaseError, lambda: lease.renew(now=clock.now(), ttl=timedelta(minutes=0))
     )
 
 
@@ -297,7 +298,7 @@ def test_lease_activation_fails_for_expired_lease() -> None:
     # Advance time beyond the lease's expiration
     clock.advance(timedelta(minutes=6))
     # Activate the lease and expect it to fail due to expiration.
-    pytest.raises(ValueError, lambda: lease.activate(now=clock.now()))
+    pytest.raises(LeaseError, lambda: lease.activate(now=clock.now()))
 
 
 def test_lease_get_state() -> None:
@@ -374,7 +375,7 @@ def test_lease_get_state() -> None:
 
 def test_lease_release_after_expiration_raises_value_error() -> None:
     """
-    Verify that releasing an expired lease raises a ValueError.
+    Verify that releasing an expired lease raises a LeaseError.
 
     Args:
         None
@@ -400,7 +401,7 @@ def test_lease_release_after_expiration_raises_value_error() -> None:
     assert lease.should_expire(now=clock.now()) is True
     lease.expire(now=clock.now())
     assert lease.get_state() == LeaseState.EXPIRED
-    pytest.raises(ValueError, lambda: lease.release(now=clock.now()))
+    pytest.raises(LeaseError, lambda: lease.release(now=clock.now()))
     assert lease.get_state() == LeaseState.EXPIRED
 
 
@@ -441,7 +442,7 @@ def test_lease_expires_on_release_when_should_expire() -> None:
 
 def test_lease_expire_released_lease_raises_value_error() -> None:
     """
-    Verify that expiring a released lease raises a ValueError.
+    Verify that expiring a released lease raises a LeaseError.
 
     Args:
         None
@@ -467,13 +468,13 @@ def test_lease_expire_released_lease_raises_value_error() -> None:
     lease.release(now=clock.now())
     assert lease.get_state() == LeaseState.RELEASED
     clock.advance(timedelta(hours=1))
-    pytest.raises(ValueError, lambda: lease.expire(now=clock.now()))
+    pytest.raises(LeaseError, lambda: lease.expire(now=clock.now()))
     assert lease.get_state() == LeaseState.RELEASED
 
 
 def test_lease_activate_expired_lease_raises_value_error() -> None:
     """
-    Verify that activating an expired lease raises a ValueError.
+    Verify that activating an expired lease raises a LeaseError.
 
     Args:
         None
@@ -505,6 +506,6 @@ def test_lease_activate_expired_lease_raises_value_error() -> None:
     lease.expire(now=clock.now())
     assert lease.get_state() == LeaseState.EXPIRED
 
-    # attempt to activate the expired lease and expect a ValueError
-    pytest.raises(ValueError, lambda: lease.activate(now=clock.now()))
+    # attempt to activate the expired lease and expect a LeaseError
+    pytest.raises(LeaseError, lambda: lease.activate(now=clock.now()))
     assert lease.get_state() == LeaseState.EXPIRED

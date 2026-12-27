@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 import pytest
 
 from apple_tart.core.Clock import Clock, FakeClock
+from apple_tart.core.errors import LeaseManagerError
 from apple_tart.core.Host import Host
 from apple_tart.core.IDs import IdGen, SequentialIdGen
 from apple_tart.core.LeaseManager import LeaseManager
@@ -147,7 +148,7 @@ def test_leaseManager_raises_when_no_slots_available() -> None:
 
     Summary:
       Ensures that attempting to acquire a lease when all slots are occupied
-      results in a ValueError.
+      results in a LeaseManagerError.
 
     Args:
         None
@@ -166,7 +167,7 @@ def test_leaseManager_raises_when_no_slots_available() -> None:
     # Attempt to acquire a lease when no slots are available
     request3 = LeaseRequest(host=lease_manager.hosts[0], ttl=timedelta(hours=1))
     pytest.raises(
-        ValueError,
+        LeaseManagerError,
         lambda: lease_manager.acquire(request=request3, idempotency_key="third_lease"),
     )
 

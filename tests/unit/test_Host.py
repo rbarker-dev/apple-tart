@@ -1,5 +1,6 @@
 import pytest
 
+from apple_tart.core.errors import HostError
 from apple_tart.core.Host import Host
 from apple_tart.core.Slot import Slot
 
@@ -35,7 +36,7 @@ def test_host_id_is_immutable() -> None:
     """
     host: Host = Host(name="test_host")
     original_id: str = host.id
-    pytest.raises(AttributeError, lambda: setattr(host, "id", "new_id"))
+    pytest.raises(HostError, lambda: setattr(host, "id", "new_id"))
     assert host.id == original_id
 
 

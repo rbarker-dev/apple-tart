@@ -73,21 +73,15 @@ class LeaseManager:
         slot_idx: int = -1
         token: int = 0
         with self._lock:
-            for slot in host_slots:
-                if slot.state is SlotState.AVAILABLE:
-                    slot.state = SlotState.OCCUPIED
-                    slot_idx = host_slots.index(slot)
-                    slot.increment_token()
-                    token = slot.token
-                    break
-                else:
-                    raise LeaseManagerError(
-                        f"Slot {slot.slot_id} is not available for reservation"
-                    )
-            if slot_idx == -1:
-                raise LeaseManagerError("No available slots found")
+            slot = next((s for s in host_slots if s.state is SlotState.AVAILABLE), None)
+            if slot is None:
+                raise LeaseManagerError(f"No available slots on host {request.host.id}")
+            slot.state = SlotState.OCCUPIED
+            slot.increment_token()
 
         host_idx = self.hosts.index(request.host)
+        slot_idx = host_slots.index(slot)
+        token = slot.token
 
         # Create the lease
         lease = Lease.grant(
