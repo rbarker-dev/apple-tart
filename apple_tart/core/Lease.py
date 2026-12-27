@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Self
 
+from apple_tart.core.errors import LeaseError
 from apple_tart.core.IDs import LeaseID
 from apple_tart.core.LeaseState import TERMINAL, LeaseState
 
@@ -53,10 +54,10 @@ class Lease:
             Lease: The newly granted lease.
 
         Raises:
-            ValueError: If TTL exceeds the maximum allowed value.
+            LeaseError: If TTL exceeds the maximum allowed value.
         """
         if ttl > MAX_TTL:
-            raise ValueError("TTL exceeds maximum allowed value")
+            raise LeaseError("TTL exceeds maximum allowed value")
 
         created_at = create_time
         updated_at = create_time
@@ -88,25 +89,25 @@ class Lease:
             ttl: Time-to-live for the renewal.
 
         Raises:
-            ValueError: If TTL exceeds the maximum allowed value or is non-positive.
+            LeaseError: If TTL exceeds the maximum allowed value or is non-positive.
                         Also raised if the renewal would extend beyond
                         the maximum allowed expiration date.
         """
 
         # Ensure the TTL is positive and does not exceed the maximum allowed value
         if ttl > MAX_TTL or ttl <= timedelta(0):
-            raise ValueError("TTL exceeds maximum allowed value or is non-positive")
+            raise LeaseError("TTL exceeds maximum allowed value or is non-positive")
 
         # Ensure that the new expiration does not exceed the
         # maximum allowed expiration date
         if self.expires_at + ttl > self.max_expires_date:
-            raise ValueError(
+            raise LeaseError(
                 f"TTL exceeds maximum allowed value: {self.max_expires_date}"
             )
 
         # Ensure that the lease is not in a terminal state before renewing
         if self.get_state() in TERMINAL:
-            raise ValueError("Cannot renew a terminal lease")
+            raise LeaseError("Cannot renew a terminal lease")
 
         # Update the expiration and updated timestamps for the lease
         self.expires_at = self.expires_at + ttl
@@ -127,15 +128,15 @@ class Lease:
             None
         """
         if self.get_state() in TERMINAL:
-            raise ValueError("Cannot release a terminal lease")
+            raise LeaseError("Cannot release a terminal lease")
 
         # If the lease should expire, expire it instead.
 
         if self.should_expire(now):
             try:
                 self.expire(now)
-            except ValueError as e:
-                raise ValueError("Failed to expire lease") from e
+            except LeaseError as e:
+                raise LeaseError("Failed to expire lease") from e
         else:
             self.state = LeaseState.RELEASED
             self.updated_at = now
@@ -154,7 +155,7 @@ class Lease:
             None
         """
         if self.get_state() in TERMINAL:
-            raise ValueError("Cannot expire a terminal lease")
+            raise LeaseError("Cannot expire a terminal lease")
         self.state = LeaseState.EXPIRED
         self.updated_at = now
 
@@ -172,10 +173,10 @@ class Lease:
             None
         """
         if self.get_state() in TERMINAL:
-            raise ValueError("Cannot activate a terminal lease")
+            raise LeaseError("Cannot activate a terminal lease")
         if now >= self.expires_at:
             if self.should_expire(now):
-                raise ValueError("Cannot activate an expired lease")
+                raise LeaseError("Cannot activate an expired lease")
         self.state = LeaseState.ACTIVE
         self.updated_at = now
 

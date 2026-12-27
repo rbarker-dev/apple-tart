@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Self
 
+from apple_tart.core.errors import SlotError
 from apple_tart.core.SlotData import SlotState
 
 
@@ -69,4 +70,4 @@ class Slot:
         if self.token == token:
             self.free()
         else:
-            raise ValueError("Token mismatch: cannot confirm deletion")
+            raise SlotError("Token mismatch: cannot confirm deletion")

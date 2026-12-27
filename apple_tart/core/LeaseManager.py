@@ -4,6 +4,7 @@ from datetime import timedelta
 from threading import Lock
 
 from apple_tart.core.Clock import Clock
+from apple_tart.core.errors import LeaseManagerError
 from apple_tart.core.Host import Host
 from apple_tart.core.IDs import IdGen, LeaseID
 from apple_tart.core.Lease import Lease
@@ -44,6 +45,10 @@ class LeaseManager:
 
         Returns:
             Lease: The acquired lease object.
+
+        Raises:
+            LeaseManagerError: If there is an error acquiring the lease, such as
+            an idempotency key fingerprint mismatch.
         """
         # check the ttl from the request, if it is negative,
         # use the manager's default ttl
@@ -57,7 +62,7 @@ class LeaseManager:
         if idempotency_key in self.idemp_keys.keys():
             fp, lease_id = self.idemp_keys[idempotency_key]
             if fp != fingerprint:
-                raise ValueError("Idempotency key fingerprint mismatch")
+                raise LeaseManagerError("Idempotency key fingerprint mismatch")
             return self.leases[lease_id]
 
         # Grab an ID
@@ -76,11 +81,11 @@ class LeaseManager:
                     token = slot.token
                     break
                 else:
-                    raise ValueError(
+                    raise LeaseManagerError(
                         f"Slot {slot.slot_id} is not available for reservation"
                     )
             if slot_idx == -1:
-                raise ValueError("No available slots found")
+                raise LeaseManagerError("No available slots found")
 
         host_idx = self.hosts.index(request.host)
 
@@ -105,7 +110,7 @@ class LeaseManager:
     def renew(self, lease_id: LeaseID, ttl: timedelta) -> Lease:
         with self._lock():
             if lease_id not in self.leases:
-                raise ValueError("Lease not found")
+                raise LeaseManagerError("Lease not found")
             lease: Lease = self.leases[lease_id]
 
             # Verify the token matches the slot's token
@@ -114,7 +119,7 @@ class LeaseManager:
 
             # Verify that the slot's token matches the lease's token before renewing
             if slot.token != lease.token:
-                raise ValueError("Invalid token for the slot")
+                raise LeaseManagerError("Invalid token for the slot")
 
             # Renew the lease with the new TTL and current time
             lease.renew(now=self.clock.now(), ttl=ttl)
@@ -124,7 +129,7 @@ class LeaseManager:
         self, lease_id: LeaseID, expired: bool = False, lock_held: bool = False
     ) -> Lease:
         if lease_id not in self.leases:
-            raise ValueError("Lease not found")
+            raise LeaseManagerError("Lease not found")
         lease = self.leases[lease_id]
 
         if not lock_held:
@@ -134,7 +139,7 @@ class LeaseManager:
             host = self.hosts[lease.host_id]
             slot = host.slots[lease.slot_id]
             if slot.token != lease.token:
-                raise ValueError("Invalid token for the slot")
+                raise LeaseManagerError("Invalid token for the slot")
 
             # Check if the lease is expired or being released normally
             if expired:
@@ -168,7 +173,8 @@ class LeaseManager:
             token (int): The token associated with the lease for the slot.
 
         Raises:
-            ValueError: If no matching slot is found for the given slot ID and token.
+            LeaseManagerError: If no matching slot is found for the given
+            slot ID and token.
         """
         # look up host and slot by slot_id
         with self._lock:
@@ -180,10 +186,12 @@ class LeaseManager:
                             slot.confirm_deleted(token)
                             return
                         else:
-                            raise ValueError("Slot is not in TEARDOWN state")
+                            raise LeaseManagerError("Slot is not in TEARDOWN state")
                     else:
-                        raise ValueError("Slot token mismatch")
-            raise ValueError("No matching slot found for the given slot ID and token")
+                        raise LeaseManagerError("Slot token mismatch")
+            raise LeaseManagerError(
+                "No matching slot found for the given slot ID and token"
+            )
 
     #### Properties
     @property

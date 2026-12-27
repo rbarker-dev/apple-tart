@@ -1,3 +1,4 @@
+from apple_tart.core.errors import HostError
 from apple_tart.core.Slot import Slot
 from apple_tart.core.SlotData import SlotID
 
@@ -31,8 +32,17 @@ class Host:
 
     @id.setter
     def id(self, value: str) -> None:
+        """
+        Sets the host ID if it has not been set before.
+
+        Args:
+            value (str): The host ID to set.
+
+        Raises:
+            AttributeError: If the host ID has already been set.
+        """
         if not self._host_id_set:
             self._id = value
             self._host_id_set = True
         else:
-            raise AttributeError("Host ID cannot be modified after initialization.")
+            raise HostError("Host ID cannot be modified after initialization.")
